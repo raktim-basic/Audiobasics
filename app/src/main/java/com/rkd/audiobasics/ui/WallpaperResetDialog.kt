@@ -46,8 +46,7 @@ fun openAlbumArtWallpaperPicker(context: Context): Boolean {
 /**
  * Announces that the lock screen wallpaper stopped being Audiobasics' (force stop or crash resets it,
  * and nothing can run at that moment, so this is checked each time the app comes to the front).
- * "Not now" hides it until the next app start; "Don't remind me" stops it for good until the
- * wallpaper is applied again.
+ * "Not now" (or tapping outside) hides it until the wallpaper has been applied again.
  */
 @Composable
 fun WallpaperResetPrompt(isDarkMode: Boolean, hapticsEnabled: Boolean, context: Context) {
@@ -57,7 +56,7 @@ fun WallpaperResetPrompt(isDarkMode: Boolean, hapticsEnabled: Boolean, context: 
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 if (WallpaperStatus.refresh(context)) show = false
-                else if (!dismissedThisProcess && WallpaperStatus.wasReset(context)) show = true
+                else if (WallpaperStatus.wasReset(context)) show = true
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -69,37 +68,27 @@ fun WallpaperResetPrompt(isDarkMode: Boolean, hapticsEnabled: Boolean, context: 
     val subTextColor = if (isDarkMode) Color(0xFFAAAAAA) else Color(0xFF666666)
     MorphAlertDialog(
         onDismissRequest = {
-            dismissedThisProcess = true
+            WallpaperStatus.dontRemindAgain(context)
             show = false
         },
         isDarkMode = isDarkMode,
         title = {
-            Text("Lock screen wallpaper", fontFamily = NothingFont, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = textColor)
+            Text("Legacy lockscreen", fontFamily = NothingFont, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = textColor)
         },
         text = {
-            Column {
-                Text(
-                    "The album art wallpaper isn't active any more. Android resets it when the app " +
-                        "is force stopped or crashes. Apply it again to get your covers back on the lock screen.",
-                    fontFamily = BodyFont,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                    color = subTextColor
-                )
-                Spacer(Modifier.height(8.dp))
-                TextButton(onClick = {
-                    if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
-                    WallpaperStatus.dontRemindAgain(context)
-                    show = false
-                }) {
-                    Text("Don't remind me", fontFamily = BodyFont, color = subTextColor)
-                }
-            }
+            Text(
+                "The album art wallpaper isn't active any more. Android resets it when the app " +
+                    "is force stopped or crashes. Apply it again to get your covers back on the lock screen.",
+                fontFamily = BodyFont,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                color = subTextColor
+            )
         },
         dismissButton = {
             TextButton(onClick = {
                 if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
-                dismissedThisProcess = true
+                WallpaperStatus.dontRemindAgain(context)
                 show = false
             }) {
                 Text("Not now", fontFamily = BodyFont, fontWeight = FontWeight.Bold, color = Color.Red)
@@ -108,7 +97,6 @@ fun WallpaperResetPrompt(isDarkMode: Boolean, hapticsEnabled: Boolean, context: 
         confirmButton = {
             TextButton(onClick = {
                 if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
-                dismissedThisProcess = true
                 show = false
                 openAlbumArtWallpaperPicker(context)
             }) {
@@ -118,4 +106,3 @@ fun WallpaperResetPrompt(isDarkMode: Boolean, hapticsEnabled: Boolean, context: 
     )
 }
 
-private var dismissedThisProcess = false
