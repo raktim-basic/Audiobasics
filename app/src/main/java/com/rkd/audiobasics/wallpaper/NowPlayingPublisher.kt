@@ -45,7 +45,8 @@ class NowPlayingPublisher(
     }
 
     fun start() {
-        NowPlayingStore.restore(app)
+        // A new session: no cover from an earlier one may linger on disk.
+        ArtCache.clearAll(app)
         player.addListener(listener)
         onItem(player.currentMediaItem)
         updatePlaying()
@@ -54,7 +55,9 @@ class NowPlayingPublisher(
     fun stop() {
         player.removeListener(listener)
         artJob?.cancel()
-        NowPlayingStore.setWantsToPlay(false)
+        // The session is over: the engine switches to the fallback wallpaper and no cover stays on disk.
+        NowPlayingStore.clear()
+        ArtCache.clearAll(app)
     }
 
     // Buffering and loading count as playing: playWhenReady stays true through them.
@@ -83,7 +86,7 @@ class NowPlayingPublisher(
             val old = publishedTrackId
             if (old != null && old != id) previousTrackId = old
             publishedTrackId = id
-            NowPlayingStore.publishArt(app, id, file.absolutePath)
+            NowPlayingStore.publishArt(id, file.absolutePath)
             ArtCache.prune(app, setOfNotNull(id, previousTrackId))
         }
     }

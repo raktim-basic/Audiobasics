@@ -12,6 +12,8 @@ import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.graphics.Rect
+import android.os.Handler
+import android.os.Looper
 import android.service.wallpaper.WallpaperService
 import android.view.SurfaceHolder
 import kotlinx.coroutines.CoroutineScope
@@ -19,6 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -27,18 +30,24 @@ import timber.log.Timber
 /**
  * Lock screen album art live wallpaper.
  *
- * - Collects [NowPlayingStore.state] only; never touches the player.
- * - Playing = full color, paused/stopped = monochrome (saturation animated).
- * - New cover crossfades over the old one; at most two bitmaps are alive (current, previous).
- * - Cover is center-cropped to the screen once at load time, then a flat 20% black dim is drawn on top.
- * - Draws only while visible and only when something changes or animates.
+ * - Collects [NowPlayingStore.state] (and the fallback revision) only; never touches the player.
+ * - While a player session is alive: the cover, in color when playing and monochrome when paused,
+ *   dimmed 25% in color and 30% in monochrome (the dim eases with the saturation).
+ * - When there is no session: the user's fallback wallpaper (or black), drawn as is, no dim.
+ * - A new image crossfades over the old one; at most two bitmaps are alive (current, previous).
+ * - Images are center-cropped to the screen once at load time.
+ * - Draws on the GPU (hardware canvas), only while visible and only when something animates or changes.
  */
 class AlbumArtWallpaperService : WallpaperService() {
 
     override fun onCreateEngine(): Engine = ArtEngine()
 
+    /** One image on screen. Fallback layers are never desaturated or dimmed. */
+    private class Layer(val bitmap: Bitmap, val fallback: Boolean)
+
     private inner class ArtEngine : Engine() {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        private val handler = Handler(Looper.getMainLooper())
         private var loadJob: Job? = null
 
         private var width = 0
@@ -46,10 +55,15 @@ class AlbumArtWallpaperService : WallpaperService() {
         private var visible = false
 
         private var latest = NowPlaying()
-        private var shownTrackId: String? = null
-        private var loadingTrackId: String? = null
-        private var current: Bitmap? = null
-        private var previous: Bitmap? = null
+        private var latestRevision = 0
+        private var shownKey: String? = null
+        private var loadingKey: String? = null
+        private var current: Layer? = null
+        private var previous: Layer? = null
+
+        // Bitmaps leave the screen but are recycled a moment later: the GPU may still be reading
+        // them for the last frame it was given.
+        private val retired = ArrayList<Bitmap>()
 
         private var sat = 0f
         private var satTarget = 0f
@@ -58,19 +72,20 @@ class AlbumArtWallpaperService : WallpaperService() {
         private var fadeAnim: ValueAnimator? = null
 
         private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG)
-        private val dimPaint = Paint().apply { color = Color.argb(51, 0, 0, 0) } // flat 20% black
         private val matrix = ColorMatrix()
+        private val scaleMatrix = ColorMatrix()
         private val dest = Rect()
 
         override fun onCreate(surfaceHolder: SurfaceHolder) {
             super.onCreate(surfaceHolder)
-            NowPlayingStore.restore(applicationContext)
             scope.launch {
-                NowPlayingStore.state.collect { state ->
-                    latest = state
-                    // Hidden: just remember it; the screen-on sync picks it up.
-                    if (visible) apply(state, animate = true)
-                }
+                combine(NowPlayingStore.state, FallbackWallpaper.revision) { s, r -> s to r }
+                    .collect { (state, revision) ->
+                        latest = state
+                        latestRevision = revision
+                        // Hidden: just remember it; the screen-on sync picks it up.
+                        if (visible) apply(animate = true)
+                    }
             }
         }
 
@@ -83,15 +98,15 @@ class AlbumArtWallpaperService : WallpaperService() {
                 // Bitmaps are cropped for the old size: drop them and reload for this one.
                 resetBitmaps()
             }
-            if (visible) apply(latest, animate = false)
+            if (visible) apply(animate = false)
             draw()
         }
 
         override fun onVisibilityChanged(isVisible: Boolean) {
             visible = isVisible
             if (isVisible) {
-                // Screen on: compare saved vs current track and reload if they differ.
-                apply(latest, animate = false)
+                // Screen on: compare what is shown with what should be, and reload if they differ.
+                apply(animate = false)
                 draw()
             } else {
                 finishAnimations()
@@ -110,8 +125,11 @@ class AlbumArtWallpaperService : WallpaperService() {
             satAnim?.cancel()
             fadeAnim?.cancel()
             scope.cancel()
-            current?.recycle()
-            previous?.recycle()
+            handler.removeCallbacksAndMessages(null)
+            current?.bitmap?.recycle()
+            previous?.bitmap?.recycle()
+            retired.forEach { it.recycle() }
+            retired.clear()
             current = null
             previous = null
             super.onDestroy()
@@ -119,12 +137,26 @@ class AlbumArtWallpaperService : WallpaperService() {
 
         // ── State → visuals ────────────────────────────────────────────────────────────
 
-        private fun apply(state: NowPlaying, animate: Boolean) {
-            setSaturation(if (state.wantsToPlay) 1f else 0f, animate)
-            val id = state.trackId
-            if (id.isNotEmpty() && id != shownTrackId && id != loadingTrackId) {
-                loadCover(id, state.artPath, animate)
+        private fun keyFor(state: NowPlaying, revision: Int): String = when {
+            state.trackId.isNotEmpty() -> "t:${state.trackId}"
+            FallbackWallpaper.exists(applicationContext) -> "f:$revision"
+            else -> KEY_BLACK
+        }
+
+        private fun apply(animate: Boolean) {
+            setSaturation(if (latest.wantsToPlay) 1f else 0f, animate)
+            val key = keyFor(latest, latestRevision)
+            if (key == shownKey || key == loadingKey) return
+            if (key == KEY_BLACK) {
+                loadJob?.cancel()
+                loadingKey = null
+                swapIn(key, null, animate && visible)
+                return
             }
+            if (width == 0 || height == 0) return // onSurfaceChanged will call apply again
+            val isFallback = latest.trackId.isEmpty()
+            val path = if (isFallback) FallbackWallpaper.path(applicationContext) else latest.artPath
+            loadImage(key, path, isFallback, animate)
         }
 
         private fun setSaturation(target: Float, animate: Boolean) {
@@ -145,10 +177,9 @@ class AlbumArtWallpaperService : WallpaperService() {
             }
         }
 
-        private fun loadCover(trackId: String, path: String, animate: Boolean) {
-            if (width == 0 || height == 0) return // onSurfaceChanged will call apply again
+        private fun loadImage(key: String, path: String, isFallback: Boolean, animate: Boolean) {
             loadJob?.cancel()
-            loadingTrackId = trackId
+            loadingKey = key
             val w = width
             val h = height
             loadJob = scope.launch {
@@ -157,31 +188,33 @@ class AlbumArtWallpaperService : WallpaperService() {
                     bmp?.recycle()
                     return@launch
                 }
-                loadingTrackId = null
-                // Drop stale results: the track moved on, or the surface was resized meanwhile.
-                if (latest.trackId != trackId || w != width || h != height) {
+                loadingKey = null
+                // Drop stale results: what should be shown moved on, or the surface was resized.
+                if (keyFor(latest, latestRevision) != key || w != width || h != height) {
                     bmp?.recycle()
-                    if (latest.trackId != trackId && latest.trackId.isNotEmpty() && visible) {
-                        apply(latest, animate = true)
-                    }
+                    if (visible) apply(animate = true)
                     return@launch
                 }
                 if (bmp == null) {
-                    Timber.w("Wallpaper: could not decode cover for $trackId")
+                    Timber.w("Wallpaper: could not decode image for $key")
                     return@launch
                 }
-                swapIn(trackId, bmp, animate && visible)
+                swapIn(key, Layer(bmp, isFallback), animate && visible)
             }
         }
 
-        private fun swapIn(trackId: String, bmp: Bitmap, animate: Boolean) {
+        private fun swapIn(key: String, layer: Layer?, animate: Boolean) {
+            if (layer == null && current == null) {
+                shownKey = key
+                return
+            }
             fadeAnim?.cancel()
-            previous?.recycle()
+            retire(previous?.bitmap)
             previous = current
-            current = bmp
-            shownTrackId = trackId
+            current = layer
+            shownKey = key
             if (!animate) {
-                previous?.recycle()
+                retire(previous?.bitmap)
                 previous = null
                 fade = 1f
                 draw()
@@ -202,7 +235,7 @@ class AlbumArtWallpaperService : WallpaperService() {
 
                     override fun onAnimationEnd(animation: Animator) {
                         if (cancelled) return
-                        previous?.recycle()
+                        retire(previous?.bitmap)
                         previous = null
                         fade = 1f
                         draw()
@@ -218,57 +251,79 @@ class AlbumArtWallpaperService : WallpaperService() {
             sat = satTarget
             fade = 1f
             if (previous != null) {
-                previous?.recycle()
+                retire(previous?.bitmap)
                 previous = null
             }
         }
 
         private fun resetBitmaps() {
             loadJob?.cancel()
-            loadingTrackId = null
+            loadingKey = null
             fadeAnim?.cancel()
-            current?.recycle()
-            previous?.recycle()
+            retire(current?.bitmap)
+            retire(previous?.bitmap)
             current = null
             previous = null
-            shownTrackId = null
+            shownKey = null
             fade = 1f
+        }
+
+        private fun retire(bitmap: Bitmap?) {
+            if (bitmap == null) return
+            retired.add(bitmap)
+            handler.postDelayed({ if (retired.remove(bitmap)) bitmap.recycle() }, RECYCLE_DELAY_MS)
         }
 
         // ── Drawing ────────────────────────────────────────────────────────────────────
 
+        private fun lock(): Canvas? {
+            val holder = surfaceHolder
+            return try {
+                holder.lockHardwareCanvas()
+            } catch (_: Throwable) {
+                try {
+                    holder.lockCanvas()
+                } catch (_: Throwable) {
+                    null
+                }
+            }
+        }
+
         private fun draw() {
             if (!visible || width == 0 || height == 0) return
-            val holder = surfaceHolder
-            val locked: Canvas? = try {
-                holder.lockCanvas()
-            } catch (_: Exception) {
-                null
-            }
-            val canvas = locked ?: return
+            val canvas = lock() ?: return
             try {
                 canvas.drawColor(Color.BLACK)
-                bitmapPaint.colorFilter = if (sat >= 0.999f) null else {
-                    matrix.setSaturation(sat)
-                    ColorMatrixColorFilter(matrix)
-                }
-                previous?.takeIf { !it.isRecycled }?.let {
-                    bitmapPaint.alpha = 255
-                    canvas.drawBitmap(it, null, dest, bitmapPaint)
-                }
-                current?.takeIf { !it.isRecycled }?.let {
-                    bitmapPaint.alpha = (fade.coerceIn(0f, 1f) * 255f).toInt()
-                    canvas.drawBitmap(it, null, dest, bitmapPaint)
-                }
-                canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), dimPaint)
+                val prev = previous
+                val cur = current
+                // Fading to black (no new layer): the old one fades out instead.
+                if (prev != null) drawLayer(canvas, prev, if (cur == null) 1f - fade else 1f)
+                if (cur != null) drawLayer(canvas, cur, fade)
             } finally {
-                holder.unlockCanvasAndPost(canvas)
+                surfaceHolder.unlockCanvasAndPost(canvas)
             }
+        }
+
+        private fun drawLayer(canvas: Canvas, layer: Layer, alpha: Float) {
+            if (layer.bitmap.isRecycled) return
+            bitmapPaint.colorFilter = if (layer.fallback) null else coverFilter()
+            bitmapPaint.alpha = (alpha.coerceIn(0f, 1f) * 255f).toInt()
+            canvas.drawBitmap(layer.bitmap, null, dest, bitmapPaint)
+        }
+
+        /** Saturation and dim in one filter: 25% dim in color, 30% in grayscale, easing between. */
+        private fun coverFilter(): ColorMatrixColorFilter {
+            val dim = DIM_GRAY + (DIM_COLOR - DIM_GRAY) * sat
+            val k = 1f - dim
+            matrix.setSaturation(sat)
+            scaleMatrix.setScale(k, k, k, 1f)
+            matrix.postConcat(scaleMatrix)
+            return ColorMatrixColorFilter(matrix)
         }
 
         // ── Bitmap loading (runs on IO) ────────────────────────────────────────────────
 
-        /** Center-crops the cover to the screen's aspect ratio and downscales it to at most w×h. */
+        /** Center-crops the image to the screen's aspect ratio and downscales it to at most w×h. */
         private fun decodeCover(path: String, w: Int, h: Int): Bitmap? = try {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(path, bounds)
@@ -334,5 +389,9 @@ class AlbumArtWallpaperService : WallpaperService() {
     private companion object {
         const val SAT_MS = 350L
         const val FADE_MS = 450L
+        const val RECYCLE_DELAY_MS = 1500L
+        const val DIM_COLOR = 0.25f
+        const val DIM_GRAY = 0.30f
+        const val KEY_BLACK = "black"
     }
 }
