@@ -129,6 +129,7 @@ import com.rkd.audiobasics.ui.SearchScreen
 import com.rkd.audiobasics.ui.StreamErrorDialog
 import com.rkd.audiobasics.ui.SettingsScreen
 import com.rkd.audiobasics.ui.AppLinksNudgeDialog
+import com.rkd.audiobasics.ui.WallpaperResetPrompt
 import com.rkd.audiobasics.ui.PlayerOnboardingDialog
 import com.rkd.audiobasics.ui.SmartInputsDialog
 import com.rkd.audiobasics.utils.AudiobasicsLinks
@@ -712,6 +713,12 @@ fun AudiobasicsApp(
                 vm.dismissAppLinksNudge()
             }
         )
+    }
+    // Lock screen wallpaper was reset by the system (force stop / crash): announce it (see WallpaperResetDialog.kt)
+    if (!showPlayerOnboarding && !showAppLinksNudge) {
+        val wallpaperContext = LocalContext.current
+        val wallpaperHaptics by vm.hapticsEnabled.collectAsState()
+        WallpaperResetPrompt(isDarkMode, wallpaperHaptics, wallpaperContext)
     }
     // Playback / download failures (see StreamErrorDialog.kt)
     streamErrors?.let { errors ->
