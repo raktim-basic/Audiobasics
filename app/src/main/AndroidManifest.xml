@@ -103,5 +103,19 @@
             </intent-filter>
         </service>
 
+        <!-- Lock screen album art live wallpaper (see wallpaper/AlbumArtWallpaperService.kt). -->
+        <service
+            android:name=".wallpaper.AlbumArtWallpaperService"
+            android:exported="true"
+            android:label="@string/lockscreen_wallpaper_label"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.wallpaper"
+                android:resource="@xml/lockscreen_wallpaper" />
+        </service>
+
     </application>
 </manifest>
