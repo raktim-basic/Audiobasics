@@ -1,7 +1,16 @@
 package com.rkd.audiobasics.ui
 
 import com.rkd.audiobasics.ui.theme.AmoledBlack
+import android.app.WallpaperManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.ContextWrapper
+import android.os.Build
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import android.content.Intent
+import com.rkd.audiobasics.wallpaper.AlbumArtWallpaperService
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -1613,6 +1622,15 @@ fun SettingsDivider(isDarkMode: Boolean) {
 }
 
 
+/** True when Audiobasics' album art live wallpaper is the current lock screen wallpaper. */
+private fun isAlbumArtWallpaperActive(context: Context): Boolean = try {
+    val wm = WallpaperManager.getInstance(context)
+    val info = if (Build.VERSION.SDK_INT >= 34) wm.getWallpaperInfo(WallpaperManager.FLAG_LOCK) else wm.wallpaperInfo
+    info?.component == ComponentName(context, AlbumArtWallpaperService::class.java)
+} catch (_: Exception) {
+    false
+}
+
 @Composable
 private fun DevToolsPage(
     vm: MusicViewModel,
@@ -1684,6 +1702,44 @@ private fun DevToolsPage(
             )
 
             SyncPreviewRow(vm = vm, isDarkMode = isDarkMode, hapticsEnabled = hapticsEnabled)
+
+            // Lock screen album art wallpaper: opens the live wallpaper picker, and shows whether
+            // Audiobasics is currently the lock screen wallpaper (re-checked every time the app resumes).
+            var wallpaperActive by remember { mutableStateOf(isAlbumArtWallpaperActive(context)) }
+            DisposableEffect(context) {
+                val owner = generateSequence(context) { (it as? ContextWrapper)?.baseContext }
+                    .filterIsInstance<LifecycleOwner>().firstOrNull()
+                val observer = LifecycleEventObserver { _, event ->
+                    if (event == Lifecycle.Event.ON_RESUME) wallpaperActive = isAlbumArtWallpaperActive(context)
+                }
+                owner?.lifecycle?.addObserver(observer)
+                onDispose { owner?.lifecycle?.removeObserver(observer) }
+            }
+            SettingsRow(
+                isDarkMode = isDarkMode,
+                title = "Lock screen wallpaper",
+                subtitle = if (wallpaperActive) "Active. Tap to change" else "Not active. Tap to set it up",
+                icon = {
+                    Icon(
+                        Icons.Default.Palette,
+                        contentDescription = null,
+                        tint = textColor,
+                        modifier = Modifier.size(24.dp)
+                    )
+                },
+                onClick = {
+                    if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
+                    val intent = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).putExtra(
+                        WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
+                        ComponentName(context, AlbumArtWallpaperService::class.java)
+                    )
+                    try {
+                        context.startActivity(intent)
+                    } catch (_: Exception) {
+                        Toast.makeText(context, "Live wallpaper picker not available", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            )
 
             Row(
                 modifier = Modifier
