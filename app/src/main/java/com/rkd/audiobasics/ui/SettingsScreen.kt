@@ -10,7 +10,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import android.content.Intent
-import com.rkd.audiobasics.wallpaper.AlbumArtWallpaperService
+import androidx.activity.result.PickVisualMediaRequest
+import com.rkd.audiobasics.wallpaper.FallbackWallpaper
+import com.rkd.audiobasics.wallpaper.WallpaperStatus
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -1622,15 +1627,6 @@ fun SettingsDivider(isDarkMode: Boolean) {
 }
 
 
-/** True when Audiobasics' album art live wallpaper is the current lock screen wallpaper. */
-private fun isAlbumArtWallpaperActive(context: Context): Boolean = try {
-    val wm = WallpaperManager.getInstance(context)
-    val info = if (Build.VERSION.SDK_INT >= 34) wm.getWallpaperInfo(WallpaperManager.FLAG_LOCK) else wm.wallpaperInfo
-    info?.component == ComponentName(context, AlbumArtWallpaperService::class.java)
-} catch (_: Exception) {
-    false
-}
-
 @Composable
 private fun DevToolsPage(
     vm: MusicViewModel,
@@ -1705,12 +1701,12 @@ private fun DevToolsPage(
 
             // Lock screen album art wallpaper: opens the live wallpaper picker, and shows whether
             // Audiobasics is currently the lock screen wallpaper (re-checked every time the app resumes).
-            var wallpaperActive by remember { mutableStateOf(isAlbumArtWallpaperActive(context)) }
+            var wallpaperActive by remember { mutableStateOf(WallpaperStatus.isActive(context)) }
             DisposableEffect(context) {
                 val owner = generateSequence(context) { (it as? ContextWrapper)?.baseContext }
                     .filterIsInstance<LifecycleOwner>().firstOrNull()
                 val observer = LifecycleEventObserver { _, event ->
-                    if (event == Lifecycle.Event.ON_RESUME) wallpaperActive = isAlbumArtWallpaperActive(context)
+                    if (event == Lifecycle.Event.ON_RESUME) wallpaperActive = WallpaperStatus.refresh(context)
                 }
                 owner?.lifecycle?.addObserver(observer)
                 onDispose { owner?.lifecycle?.removeObserver(observer) }
@@ -1729,17 +1725,66 @@ private fun DevToolsPage(
                 },
                 onClick = {
                     if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
-                    val intent = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).putExtra(
-                        WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
-                        ComponentName(context, AlbumArtWallpaperService::class.java)
-                    )
-                    try {
-                        context.startActivity(intent)
-                    } catch (_: Exception) {
+                    if (!openAlbumArtWallpaperPicker(context)) {
                         Toast.makeText(context, "Live wallpaper picker not available", Toast.LENGTH_SHORT).show()
                     }
                 }
             )
+
+            // Fallback wallpaper: what the lock screen shows whenever Audiobasics is not running.
+            var fallbackSet by remember { mutableStateOf(FallbackWallpaper.exists(context)) }
+            val fallbackScope = rememberCoroutineScope()
+            val pickFallback = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+                if (uri != null) {
+                    fallbackScope.launch {
+                        val ok = withContext(Dispatchers.IO) { FallbackWallpaper.setFromUri(context, uri) }
+                        fallbackSet = FallbackWallpaper.exists(context)
+                        Toast.makeText(
+                            context,
+                            if (ok) "Fallback wallpaper set" else "Couldn't use that image",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            }
+            SettingsRow(
+                isDarkMode = isDarkMode,
+                title = "Fallback wallpaper",
+                subtitle = if (fallbackSet) "Custom image. Shown when Audiobasics isn't running"
+                else "Black. Shown when Audiobasics isn't running. Tap to choose",
+                icon = {
+                    Icon(
+                        Icons.Default.Palette,
+                        contentDescription = null,
+                        tint = textColor,
+                        modifier = Modifier.size(24.dp)
+                    )
+                },
+                onClick = {
+                    if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
+                    pickFallback.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }
+            )
+            if (fallbackSet) {
+                SettingsRow(
+                    isDarkMode = isDarkMode,
+                    title = "Reset fallback to black",
+                    subtitle = "Remove the custom fallback image",
+                    icon = {
+                        Icon(
+                            Icons.Default.Refresh,
+                            contentDescription = null,
+                            tint = textColor,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    },
+                    onClick = {
+                        if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
+                        FallbackWallpaper.clear(context)
+                        fallbackSet = false
+                    }
+                )
+            }
 
             Row(
                 modifier = Modifier
