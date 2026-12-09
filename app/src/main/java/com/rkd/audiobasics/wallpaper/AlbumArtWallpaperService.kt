@@ -32,7 +32,7 @@ import timber.log.Timber
  *
  * - Collects [NowPlayingStore.state] (and the fallback revision) only; never touches the player.
  * - While a player session is alive: the cover, in color when playing and monochrome when paused,
- *   dimmed 25% in color and 30% in monochrome (the dim eases with the saturation).
+ *   dimmed 35% in color and 40% in monochrome (the dim eases with the saturation).
  * - When there is no session: the user's fallback wallpaper (or black), drawn as is, no dim.
  * - A new image crossfades over the old one; at most two bitmaps are alive (current, previous).
  * - Images are center-cropped to the screen once at load time.
@@ -311,7 +311,7 @@ class AlbumArtWallpaperService : WallpaperService() {
             canvas.drawBitmap(layer.bitmap, null, dest, bitmapPaint)
         }
 
-        /** Saturation and dim in one filter: 25% dim in color, 30% in grayscale, easing between. */
+        /** Saturation and dim in one filter: 35% dim in color, 40% in grayscale, easing between. */
         private fun coverFilter(): ColorMatrixColorFilter {
             val dim = DIM_GRAY + (DIM_COLOR - DIM_GRAY) * sat
             val k = 1f - dim
@@ -390,8 +390,8 @@ class AlbumArtWallpaperService : WallpaperService() {
         const val SAT_MS = 350L
         const val FADE_MS = 450L
         const val RECYCLE_DELAY_MS = 1500L
-        const val DIM_COLOR = 0.25f
-        const val DIM_GRAY = 0.30f
+        const val DIM_COLOR = 0.35f
+        const val DIM_GRAY = 0.40f
         const val KEY_BLACK = "black"
     }
 }
