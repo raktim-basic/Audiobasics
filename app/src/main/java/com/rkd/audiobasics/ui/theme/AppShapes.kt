@@ -18,7 +18,7 @@ object AppCorners {
     val Medium: Dp = 4.dp   // artwork, buttons, settings rows, small cards
     val Large: Dp = 6.dp    // menus, cards, text fields, round-ish buttons
     val XLarge: Dp = 8.dp   // dialogs, sheets, the big player card
-    val Pill: Dp = 12.dp    // floating pill / search container (was fully round)
+    val Pill: Dp = 8.dp     // floating pill / search container (was fully round)
 }
 
 object AppShapes {
