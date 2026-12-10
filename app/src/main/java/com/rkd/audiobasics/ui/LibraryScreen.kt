@@ -494,12 +494,13 @@ private fun LibraryRow(
                 )
             }
         } else {
+            // No tile behind the emoji/icon: just the emoji, drawn larger, in the same 52dp slot
+            // so the label stays where it was.
             Box(
-                modifier = Modifier.size(52.dp).clip(AppShapes.Medium)
-                    .background(if (isDarkMode) Color(0xFF2A2A2A) else Color(0xFFE0E0E0)),
+                modifier = Modifier.size(52.dp),
                 contentAlignment = Alignment.Center
             ) {
-                if (emoji != null) Text(text = emoji, fontSize = 28.sp)
+                if (emoji != null) Text(text = emoji, fontSize = 40.sp)
                 else icon?.invoke()
             }
         }

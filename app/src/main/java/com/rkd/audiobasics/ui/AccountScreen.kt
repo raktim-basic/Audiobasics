@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.automirrored.filled.Logout
@@ -51,7 +52,6 @@ import org.json.JSONObject
 import org.json.JSONTokener
 import timber.log.Timber
 import kotlin.coroutines.resume
-import com.rkd.audiobasics.ui.theme.AppShapes
 
 private const val LOGIN_URL =
     "https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fmusic.youtube.com"
@@ -258,16 +258,16 @@ internal fun AccountPage(
                             showLogoutConfirm = false
                             LibraryFlow.logout(store, clearLocal = false)
                         }) {
-                            Text("Keep library on this device", fontFamily = BodyFont, color = textColor)
+                            Text("Keep library on this device", fontFamily = NothingFont, color = textColor)
                         }
                         TextButton(onClick = {
                             showLogoutConfirm = false
                             LibraryFlow.logout(store, clearLocal = true)
                         }) {
-                            Text("Clear library from this device", fontFamily = BodyFont, color = Color(0xFFE57373))
+                            Text("Clear library from this device", fontFamily = NothingFont, color = Color(0xFFE57373))
                         }
                         TextButton(onClick = { showLogoutConfirm = false }) {
-                            Text("Cancel", fontFamily = BodyFont, color = subTextColor)
+                            Text("Cancel", fontFamily = NothingFont, color = subTextColor)
                         }
                     }
                 },
@@ -296,12 +296,12 @@ internal fun AccountPage(
                         if (uploadUnfinished) LibraryUpload.discard()
                         scope.launch { AccountManager.logout() }
                     }) {
-                        Text("Log out", fontFamily = BodyFont, color = Color(0xFFE57373))
+                        Text("Log out", fontFamily = NothingFont, color = Color(0xFFE57373))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { showLogoutConfirm = false }) {
-                        Text("Cancel", fontFamily = BodyFont, color = textColor)
+                        Text("Cancel", fontFamily = NothingFont, color = textColor)
                     }
                 }
             )
@@ -328,7 +328,7 @@ private fun ProfileRow(
                 model = profile.photoUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.size(48.dp).clip(AppShapes.Medium)
+                modifier = Modifier.size(48.dp).clip(CircleShape)
             )
         } else {
             Icon(

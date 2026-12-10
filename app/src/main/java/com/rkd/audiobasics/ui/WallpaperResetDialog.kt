@@ -91,7 +91,7 @@ fun WallpaperResetPrompt(isDarkMode: Boolean, hapticsEnabled: Boolean, context: 
                 WallpaperStatus.dontRemindAgain(context)
                 show = false
             }) {
-                Text("Not now", fontFamily = BodyFont, fontWeight = FontWeight.Bold, color = Color.Red)
+                Text("Not now", fontFamily = NothingFont, fontWeight = FontWeight.Bold, color = Color.Red)
             }
         },
         confirmButton = {
@@ -100,7 +100,7 @@ fun WallpaperResetPrompt(isDarkMode: Boolean, hapticsEnabled: Boolean, context: 
                 show = false
                 openAlbumArtWallpaperPicker(context)
             }) {
-                Text("Apply again", fontFamily = BodyFont, fontWeight = FontWeight.Bold, color = Color.Red)
+                Text("Apply again", fontFamily = NothingFont, fontWeight = FontWeight.Bold, color = Color.Red)
             }
         }
     )

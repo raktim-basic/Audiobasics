@@ -158,13 +158,13 @@ private fun CustomSleepTimerContent(
                 if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                 onCancel()
             }) {
-                Text("Cancel", fontFamily = BodyFont, fontWeight = FontWeight.Bold, color = Color.Red)
+                Text("Cancel", fontFamily = NothingFont, fontWeight = FontWeight.Bold, color = Color.Red)
             }
             TextButton(onClick = {
                 if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                 onSet(minutes.toLong())
             }) {
-                Text("Set", fontFamily = BodyFont, fontWeight = FontWeight.Bold, color = Color.Red)
+                Text("Set", fontFamily = NothingFont, fontWeight = FontWeight.Bold, color = Color.Red)
             }
         }
     }

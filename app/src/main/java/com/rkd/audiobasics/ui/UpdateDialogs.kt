@@ -91,7 +91,7 @@ fun DownloadProgressDialog(
                     if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                     close()
                 }) {
-                    Text("Cancel", fontFamily = BodyFont, fontWeight = FontWeight.Bold, color = Color.Red)
+                    Text("Cancel", fontFamily = NothingFont, fontWeight = FontWeight.Bold, color = Color.Red)
                 }
             }
         }
@@ -223,7 +223,7 @@ fun ChangelogDialog(
                     if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                     close()
                 }) {
-                    Text("Close", fontFamily = BodyFont, fontWeight = FontWeight.Bold, color = Color.Red)
+                    Text("Close", fontFamily = NothingFont, fontWeight = FontWeight.Bold, color = Color.Red)
                 }
             }
         }

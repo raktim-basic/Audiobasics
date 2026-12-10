@@ -104,13 +104,13 @@ fun TempoPitchDialog(
                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                         onReset()
                     }) {
-                        Text("Reset", fontFamily = BodyFont, fontWeight = FontWeight.Bold, color = Color.Red)
+                        Text("Reset", fontFamily = NothingFont, fontWeight = FontWeight.Bold, color = Color.Red)
                     }
                     TextButton(onClick = {
                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                         close()
                     }) {
-                        Text("Done", fontFamily = BodyFont, fontWeight = FontWeight.Bold, color = Color.Red)
+                        Text("Done", fontFamily = NothingFont, fontWeight = FontWeight.Bold, color = Color.Red)
                     }
                 }
             }

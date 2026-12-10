@@ -211,7 +211,7 @@ private fun SmartInputsContent(
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null, tint = textColor, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Add to playlist", fontFamily = BodyFont, fontWeight = FontWeight.Bold, color = textColor)
+                        Text("Add to playlist", fontFamily = NothingFont, fontWeight = FontWeight.Bold, color = textColor)
                     }
 
                     Box(
@@ -223,7 +223,7 @@ private fun SmartInputsContent(
                             }
                             .padding(horizontal = 28.dp, vertical = 12.dp)
                     ) {
-                        Text("Play", fontFamily = BodyFont, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text("Play", fontFamily = NothingFont, fontWeight = FontWeight.Bold, color = Color.White)
                     }
                 }
 

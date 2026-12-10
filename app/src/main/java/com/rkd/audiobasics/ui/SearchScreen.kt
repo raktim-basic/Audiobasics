@@ -757,7 +757,7 @@ fun PlayByLinkDialog(
                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                         onDismiss()
                     }) {
-                        Text("Cancel", fontFamily = BodyFont, color = Color.Gray)
+                        Text("Cancel", fontFamily = NothingFont, color = Color.Gray)
                     }
                     Spacer(Modifier.width(8.dp))
                     Box(
@@ -770,7 +770,7 @@ fun PlayByLinkDialog(
                             }
                             .padding(horizontal = 20.dp, vertical = 10.dp)
                     ) {
-                        Text("Play", fontFamily = BodyFont, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text("Play", fontFamily = NothingFont, fontWeight = FontWeight.Bold, color = Color.White)
                     }
                 }
             }

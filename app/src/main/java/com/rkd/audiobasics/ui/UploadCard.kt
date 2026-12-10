@@ -160,12 +160,12 @@ internal fun UploadCard(isDarkMode: Boolean, hapticsEnabled: Boolean) {
             },
             confirmButton = {
                 TextButton(onClick = { confirmDiscard = false; LibraryUpload.discard() }) {
-                    Text("Discard", fontFamily = BodyFont, color = warn)
+                    Text("Discard", fontFamily = NothingFont, color = warn)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { confirmDiscard = false }) {
-                    Text("Keep it", fontFamily = BodyFont, color = textColor)
+                    Text("Keep it", fontFamily = NothingFont, color = textColor)
                 }
             }
         )

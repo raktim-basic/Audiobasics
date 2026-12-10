@@ -164,7 +164,7 @@ private fun StreamErrorContent(
                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                         onDismiss()
                     }) {
-                        Text("OK", fontFamily = BodyFont, fontWeight = FontWeight.Bold, color = Color.Red)
+                        Text("OK", fontFamily = NothingFont, fontWeight = FontWeight.Bold, color = Color.Red)
                     }
                 }
             }

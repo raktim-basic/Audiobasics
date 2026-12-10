@@ -117,7 +117,7 @@ fun PlayerOnboardingDialog(
                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                         onConfirm(selected)
                     }) {
-                        Text("Continue", fontFamily = BodyFont, fontWeight = FontWeight.Bold, color = Color.Red)
+                        Text("Continue", fontFamily = NothingFont, fontWeight = FontWeight.Bold, color = Color.Red)
                     }
                 }
             }

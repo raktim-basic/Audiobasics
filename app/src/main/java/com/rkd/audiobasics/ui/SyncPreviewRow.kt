@@ -106,7 +106,7 @@ internal fun SyncPreviewRow(
             },
             confirmButton = {
                 TextButton(onClick = { report = null }) {
-                    Text("Close", fontFamily = BodyFont, color = textColor)
+                    Text("Close", fontFamily = NothingFont, color = textColor)
                 }
             }
         )

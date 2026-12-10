@@ -160,13 +160,13 @@ fun AddToPlaylistSheet(
                 ) {
                     Text(
                         "+ New playlist",
-                        fontFamily = BodyFont,
+                        fontFamily = NothingFont,
                         color = textColor,
                         fontSize = 14.sp
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Button(
+                    TextButton(
                         enabled = loaded && !saving,
                         onClick = {
                             if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
@@ -190,20 +190,20 @@ fun AddToPlaylistSheet(
                                 }
                             }
                         },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color.Red,
-                            disabledContainerColor = Color.Red.copy(alpha = 0.6f)
-                        ),
-                        shape = AppShapes.XLarge
                     ) {
                         if (saving) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(18.dp),
                                 strokeWidth = 2.dp,
-                                color = Color.White
+                                color = Color.Red
                             )
                         } else {
-                            Text("Done", fontFamily = BodyFont, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(
+                                "Done",
+                                fontFamily = NothingFont,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.Red.copy(alpha = if (loaded) 1f else 0.4f)
+                            )
                         }
                     }
                 }

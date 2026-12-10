@@ -555,7 +555,6 @@ private fun morphFrame(
     origin: Offset,
     anchor: Rect?,
     endRadius: Float,
-    triggerRadius: Float,
     p: Float
 ): MorphFrame {
     val t = p.coerceIn(0f, 1f)
@@ -570,8 +569,7 @@ private fun morphFrame(
         right = size.width,
         bottom = size.height
     )
-    // Squarish look: start from the trigger's own (small) corner, not a full circle.
-    val startRadius = if (anchor != null) min(triggerRadius, min(start.width, start.height) / 2f) else endRadius
+    val startRadius = if (anchor != null) min(start.width, start.height) / 2f else endRadius
     val rect = Rect(
         left = start.left + (end.left - start.left) * t,
         top = start.top + (end.top - start.top) * t,
@@ -772,7 +770,6 @@ private fun MorphSurface(
 ) {
     val density = LocalDensity.current
     val endRadiusPx = with(density) { cornerRadius.toPx() }
-    val triggerRadiusPx = with(density) { AppCorners.Pill.toPx() }
     val close = remember(entry) { requestClose }
 
     Box(
@@ -785,7 +782,6 @@ private fun MorphSurface(
                     geometry.origin,
                     entry.currentAnchor(),
                     endRadiusPx,
-                    triggerRadiusPx,
                     p
                 )
                 shadowElevation = if (isDarkMenu || entry.bare) 0f else {
@@ -802,7 +798,6 @@ private fun MorphSurface(
                     geometry.origin,
                     entry.currentAnchor(),
                     endRadiusPx,
-                    triggerRadiusPx,
                     p
                 )
 

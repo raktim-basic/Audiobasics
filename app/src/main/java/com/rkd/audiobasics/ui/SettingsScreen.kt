@@ -928,7 +928,7 @@ private fun GeneralPage(
                     ) {
                         Text(
                             "Clear downloads (keep the library)",
-                            fontFamily = bodyFontAt(if (streamOnly) 400 else 200),
+                            fontFamily = NothingFont,
                             fontWeight = FontWeight(if (streamOnly) 400 else 200),
                             color = Color.White
                         )
@@ -949,7 +949,7 @@ private fun GeneralPage(
                     ) {
                         Text(
                             "Stop downloading more",
-                            fontFamily = BodyFont,
+                            fontFamily = NothingFont,
                             fontWeight = FontWeight(if (streamOnly) 400 else 200),
                             color = textColor
                         )
@@ -966,7 +966,7 @@ private fun GeneralPage(
                             .padding(horizontal = 20.dp, vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("Cancel", fontFamily = BodyFont, color = Color.Gray)
+                        Text("Cancel", fontFamily = NothingFont, color = Color.Gray)
                     }
                 }
             }
@@ -1384,7 +1384,7 @@ private fun LibraryPage(
                     if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                     showImportWarning = false
                 }) {
-                    Text("Cancel", fontFamily = BodyFont, color = Color.Gray)
+                    Text("Cancel", fontFamily = NothingFont, color = Color.Gray)
                 }
             },
             confirmButton = {

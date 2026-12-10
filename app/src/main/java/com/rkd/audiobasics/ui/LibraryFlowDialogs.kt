@@ -224,12 +224,12 @@ internal fun LibraryFlowHost(vm: MusicViewModel, isDarkMode: Boolean) {
             },
             confirmButton = {
                 TextButton(onClick = { LibraryFlow.replaceLocalWithCloud(store, expectAccountEmpty = false) }) {
-                    Text("Replace library", fontFamily = BodyFont, color = danger)
+                    Text("Replace library", fontFamily = NothingFont, color = danger)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { LibraryFlow.declineAndLogout() }) {
-                    Text("Log out instead", fontFamily = BodyFont, color = textColor)
+                    Text("Log out instead", fontFamily = NothingFont, color = textColor)
                 }
             }
         )
@@ -251,14 +251,14 @@ internal fun LibraryFlowHost(vm: MusicViewModel, isDarkMode: Boolean) {
                 Column(horizontalAlignment = Alignment.End) {
                     if (LibraryFlow.UPLOAD_AVAILABLE) {
                         TextButton(onClick = { LibraryFlow.beginUpload(store) }) {
-                            Text("Upload library to cloud and sync", fontFamily = BodyFont, color = textColor)
+                            Text("Upload library to cloud and sync", fontFamily = NothingFont, color = textColor)
                         }
                     }
                     TextButton(onClick = { LibraryFlow.replaceLocalWithCloud(store, expectAccountEmpty = true) }) {
-                        Text("Empty local library", fontFamily = BodyFont, color = danger)
+                        Text("Empty local library", fontFamily = NothingFont, color = danger)
                     }
                     TextButton(onClick = { LibraryFlow.declineAndLogout() }) {
-                        Text("Log out instead", fontFamily = BodyFont, color = textColor)
+                        Text("Log out instead", fontFamily = NothingFont, color = textColor)
                     }
                 }
             }
@@ -271,7 +271,7 @@ internal fun LibraryFlowHost(vm: MusicViewModel, isDarkMode: Boolean) {
             text = { Body(s.message) },
             confirmButton = {
                 TextButton(onClick = { LibraryFlow.dismiss() }) {
-                    Text("Close", fontFamily = BodyFont, color = textColor)
+                    Text("Close", fontFamily = NothingFont, color = textColor)
                 }
             }
         )
@@ -283,7 +283,7 @@ internal fun LibraryFlowHost(vm: MusicViewModel, isDarkMode: Boolean) {
             text = { Body(s.message) },
             confirmButton = {
                 TextButton(onClick = { LibraryFlow.dismiss() }) {
-                    Text("Close", fontFamily = BodyFont, color = textColor)
+                    Text("Close", fontFamily = NothingFont, color = textColor)
                 }
             }
         )
