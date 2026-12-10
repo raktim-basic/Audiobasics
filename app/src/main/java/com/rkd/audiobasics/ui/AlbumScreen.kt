@@ -444,7 +444,10 @@ fun AlbumScreen(
                                             },
                                             fontFamily = BodyFont,
                                             fontSize = 14.sp,
-                                            modifier = Modifier.clickable { onNavigateArtist(artist, enrichedAlbum.artistIds[artist]) }
+                                            modifier = Modifier.clickable {
+                                                if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
+                                                onNavigateArtist(artist, enrichedAlbum.artistIds[artist])
+                                            }
                                         )
                                         if (i < artistList.lastIndex) {
                                             Text(", ", fontFamily = BodyFont, fontSize = 14.sp, color = subTextColor)

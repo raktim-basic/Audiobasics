@@ -12,6 +12,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
+import com.rkd.audiobasics.ui.theme.LocalImmersiveText
 import com.rkd.audiobasics.ui.theme.animatedBodyWeight
 import com.rkd.audiobasics.ui.theme.bodyFontAt
 import androidx.compose.foundation.Canvas
@@ -249,15 +250,19 @@ fun LyricsCardContent(
                         // Decide every line's wrapping once, using the heaviest weight and the grown size,
                         // and bake it into the text. A line then has the same number of lines whether it is
                         // thin or active, so it never jumps from one line to two when it grows.
-                        val wrapped = remember(syncedLines, widthPx) {
+                        // With Immersive text off nothing grows, so wrap at the one fixed weight and size.
+                        val immersive = LocalImmersiveText.current
+                        val wrapped = remember(syncedLines, widthPx, immersive) {
+                            val wrapWeight = if (immersive) LYRIC_ACTIVE_WEIGHT else LYRIC_STATIC_WEIGHT
+                            val wrapScale = if (immersive) LYRIC_ACTIVE_SCALE else 1f
                             val style = TextStyle(
-                                fontFamily = bodyFontAt(LYRIC_ACTIVE_WEIGHT),
-                                fontWeight = FontWeight(LYRIC_ACTIVE_WEIGHT),
+                                fontFamily = bodyFontAt(wrapWeight),
+                                fontWeight = FontWeight(wrapWeight),
                                 fontSize = LYRIC_FONT_SIZE.sp,
                                 textAlign = TextAlign.Center
                             )
                             syncedLines.map { line ->
-                                prewrapLyric(line.text, style, textMeasurer, (widthPx / LYRIC_ACTIVE_SCALE).toInt())
+                                prewrapLyric(line.text, style, textMeasurer, (widthPx / wrapScale).toInt())
                             }
                         }
                         LazyColumn(
@@ -273,7 +278,10 @@ fun LyricsCardContent(
                                     animationSpec = tween(durationMillis = 500, easing = FastOutSlowInEasing),
                                     label = "lyricActive"
                                 )
-                                val weight = (((LYRIC_THIN_WEIGHT + (LYRIC_ACTIVE_WEIGHT - LYRIC_THIN_WEIGHT) * t) + 5f) / 10f).toInt() * 10
+                                // Immersive text off: one fixed weight, no size change, only the colour moves.
+                                val weight = if (immersive) {
+                                    (((LYRIC_THIN_WEIGHT + (LYRIC_ACTIVE_WEIGHT - LYRIC_THIN_WEIGHT) * t) + 5f) / 10f).toInt() * 10
+                                } else LYRIC_STATIC_WEIGHT
                                 Text(
                                     text = wrapped.getOrElse(index) { " " },
                                     fontFamily = bodyFontAt(weight),
@@ -284,7 +292,7 @@ fun LyricsCardContent(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .graphicsLayer {
-                                            val scale = 1f + (LYRIC_ACTIVE_SCALE - 1f) * t
+                                            val scale = if (immersive) 1f + (LYRIC_ACTIVE_SCALE - 1f) * t else 1f
                                             scaleX = scale
                                             scaleY = scale
                                         }
@@ -356,6 +364,7 @@ internal const val LYRIC_FONT_SIZE = 18
 internal const val LYRIC_THIN_WEIGHT = 350      // idle lines
 internal const val LYRIC_ACTIVE_WEIGHT = 800    // the line being sung
 internal const val LYRIC_ACTIVE_SCALE = 1.20f   // the active line also grows by this factor
+internal const val LYRIC_STATIC_WEIGHT = 500    // every line when Immersive text is off (no weight/size change)
 
 /** Inserts line breaks where [text] would wrap at [widthPx] with [style], so the wrapping is fixed. */
 internal fun prewrapLyric(text: String, style: TextStyle, measurer: TextMeasurer, widthPx: Int): String {

@@ -45,6 +45,7 @@ import com.rkd.audiobasics.lyrics.LyricsRepository
 import com.rkd.audiobasics.lyrics.LyricsResult
 import com.rkd.audiobasics.ui.theme.BodyFont
 import com.rkd.audiobasics.ui.theme.NothingFont
+import com.rkd.audiobasics.ui.theme.LocalImmersiveText
 import com.rkd.audiobasics.ui.theme.animatedBodyWeight
 import com.rkd.audiobasics.ui.theme.bodyFontAt
 import kotlinx.coroutines.delay
@@ -242,15 +243,19 @@ fun FullscreenLyricsArea(
                     val widthPx = with(LocalDensity.current) { maxWidth.toPx() }
                     // Wrapping is decided once, at the heaviest weight and the grown size, so a
                     // line never jumps from one row to two as it becomes the active one.
-                    val wrapped = remember(syncedLines, widthPx) {
+                    // With Immersive text off nothing grows, so wrap at the one fixed weight and size.
+                    val immersive = LocalImmersiveText.current
+                    val wrapped = remember(syncedLines, widthPx, immersive) {
+                        val wrapWeight = if (immersive) LYRIC_ACTIVE_WEIGHT else LYRIC_STATIC_WEIGHT
+                        val wrapScale = if (immersive) LYRIC_ACTIVE_SCALE else 1f
                         val style = TextStyle(
-                            fontFamily = bodyFontAt(LYRIC_ACTIVE_WEIGHT),
-                            fontWeight = FontWeight(LYRIC_ACTIVE_WEIGHT),
+                            fontFamily = bodyFontAt(wrapWeight),
+                            fontWeight = FontWeight(wrapWeight),
                             fontSize = LYRIC_FONT_SIZE.sp,
                             textAlign = TextAlign.Center
                         )
                         syncedLines.map { line ->
-                            prewrapLyric(line.text, style, textMeasurer, (widthPx / LYRIC_ACTIVE_SCALE).toInt())
+                            prewrapLyric(line.text, style, textMeasurer, (widthPx / wrapScale).toInt())
                         }
                     }
                     LazyColumn(
@@ -272,7 +277,10 @@ fun FullscreenLyricsArea(
                                 animationSpec = tween(durationMillis = 500, easing = FastOutSlowInEasing),
                                 label = "lyricRowAlpha"
                             )
-                            val weight = (((LYRIC_THIN_WEIGHT + (LYRIC_ACTIVE_WEIGHT - LYRIC_THIN_WEIGHT) * t) + 5f) / 10f).toInt() * 10
+                            // Immersive text off: one fixed weight, no size change, only the colour moves.
+                            val weight = if (immersive) {
+                                (((LYRIC_THIN_WEIGHT + (LYRIC_ACTIVE_WEIGHT - LYRIC_THIN_WEIGHT) * t) + 5f) / 10f).toInt() * 10
+                            } else LYRIC_STATIC_WEIGHT
                             Text(
                                 text = wrapped.getOrElse(index) { " " },
                                 fontFamily = bodyFontAt(weight),
@@ -283,7 +291,7 @@ fun FullscreenLyricsArea(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .graphicsLayer {
-                                        val scale = 1f + (LYRIC_ACTIVE_SCALE - 1f) * t
+                                        val scale = if (immersive) 1f + (LYRIC_ACTIVE_SCALE - 1f) * t else 1f
                                         scaleX = scale
                                         scaleY = scale
                                     }
