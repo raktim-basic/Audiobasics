@@ -12,8 +12,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Surface
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
@@ -42,11 +45,18 @@ import com.rkd.audiobasics.utils.HapticUtils
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
-import com.rkd.audiobasics.ui.theme.AppShapes
 
 // One look for every refresh indicator in the app: a round chip with the red accent spinner.
 
 private val RefreshAccent = Color.Red
+
+private val RoundIndicatorShapes = Shapes(
+    extraSmall = CircleShape,
+    small = CircleShape,
+    medium = CircleShape,
+    large = CircleShape,
+    extraLarge = CircleShape
+)
 
 /** Mirrors the app's haptics setting so every refresh box can respect it without extra parameters. */
 val LocalHapticsEnabled = compositionLocalOf { true }
@@ -86,13 +96,17 @@ fun RefreshBox(
         modifier = modifier,
         state = state,
         indicator = {
-            PullToRefreshDefaults.Indicator(
-                state = state,
-                isRefreshing = isRefreshing,
-                modifier = Modifier.align(Alignment.TopCenter),
-                containerColor = refreshChipColor(isDarkMode),
-                color = RefreshAccent
-            )
+            // The app theme's shapes are squarish now, and the built-in indicator takes its
+            // shape from the theme. Give just the indicator round shapes so the chip stays a circle.
+            MaterialTheme(shapes = RoundIndicatorShapes) {
+                PullToRefreshDefaults.Indicator(
+                    state = state,
+                    isRefreshing = isRefreshing,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                    containerColor = refreshChipColor(isDarkMode),
+                    color = RefreshAccent
+                )
+            }
         },
         content = content
     )
@@ -191,7 +205,7 @@ fun BottomRefreshBox(
                         alpha = progress
                         translationY = (1f - progress) * 48.dp.toPx()
                     },
-                shape = AppShapes.Large,
+                shape = CircleShape,
                 color = refreshChipColor(isDarkMode),
                 shadowElevation = 6.dp
             ) {
@@ -234,7 +248,7 @@ fun LibraryRefreshOverlay(
     ) {
         Surface(
             modifier = Modifier.size(40.dp),
-            shape = AppShapes.Large,
+            shape = CircleShape,
             color = refreshChipColor(isDarkMode),
             shadowElevation = 6.dp
         ) {
