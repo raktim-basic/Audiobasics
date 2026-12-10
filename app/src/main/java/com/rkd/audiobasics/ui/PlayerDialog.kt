@@ -970,6 +970,7 @@ internal fun rememberOverflowMenuOpener(
                     text = "Share",
                     leadingIcon = Icons.Default.Share,
                     onClick = {
+                        if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                         close()
                         song?.let { s ->
                             if (AudiobasicsLinks.isYoutubeShareOptionEnabled(context)) {

@@ -27,24 +27,69 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
+import java.util.concurrent.TimeUnit
 import com.rkd.audiobasics.ui.theme.NothingFont
 import com.rkd.audiobasics.ui.theme.BodyFont
 
 private const val NEWPIPE_CURRENT = "v0.27.1"
 private const val YTM_CURRENT = "1.20261018.16.00"
 
+private const val NEWPIPE_REPO = "https://github.com/TeamNewPipe/NewPipeExtractor"
+
+private val plainClient: OkHttpClient = OkHttpClient.Builder()
+    .connectTimeout(8, TimeUnit.SECONDS)
+    .readTimeout(10, TimeUnit.SECONDS)
+    .build()
+
+// Same client, but it hands back the redirect itself instead of following it.
+private val noRedirectClient: OkHttpClient = plainClient.newBuilder()
+    .followRedirects(false)
+    .followSslRedirects(false)
+    .build()
+
+private fun request(url: String): Request =
+    Request.Builder().url(url).header("User-Agent", "Audiobasics").build()
+
+/**
+ * The GitHub API allows only 60 unauthenticated requests an hour per IP, and phones on mobile
+ * data share IPs, so it often answers with an error body instead of the release list. Asking
+ * the website itself has no such limit, so the API is only the last resort.
+ *
+ * 1. /releases/latest redirects to /releases/tag/<tag> (never a pre-release or draft)
+ * 2. the releases Atom feed lists the tags too
+ * 3. the API
+ */
 private suspend fun fetchLatestNewPipeVersion(): String? = withContext(Dispatchers.IO) {
-    try {
-        val client = OkHttpClient()
-        val req = Request.Builder()
-            .url("https://api.github.com/repos/TeamNewPipe/NewPipeExtractor/releases?per_page=5")
-            .header("Accept", "application/vnd.github.v3+json")
-            .build()
-        val resp = client.newCall(req).execute()
-        val body = resp.body?.string() ?: return@withContext null
-        val arr = JSONArray(body)
-        if (arr.length() > 0) arr.getJSONObject(0).optString("tag_name") else null
-    } catch (_: Exception) { null }
+    val tagPattern = Regex("""/releases/tag/([^"<?#\s]+)""")
+
+    runCatching {
+        noRedirectClient.newCall(request("$NEWPIPE_REPO/releases/latest")).execute().use { r ->
+            r.header("Location")?.let { tagPattern.find(it)?.groupValues?.get(1) }
+        }
+    }.getOrNull()?.let { return@withContext it }
+
+    runCatching {
+        plainClient.newCall(request("$NEWPIPE_REPO/releases.atom")).execute().use { r ->
+            if (!r.isSuccessful) null
+            else r.body?.string()?.let { tagPattern.find(it)?.groupValues?.get(1) }
+        }
+    }.getOrNull()?.let { return@withContext it }
+
+    runCatching {
+        val req = request("https://api.github.com/repos/TeamNewPipe/NewPipeExtractor/releases?per_page=10")
+            .newBuilder().header("Accept", "application/vnd.github.v3+json").build()
+        plainClient.newCall(req).execute().use { r ->
+            if (!r.isSuccessful) null
+            else r.body?.string()?.let { body ->
+                val arr = JSONArray(body)
+                (0 until arr.length()).asSequence()
+                    .map { arr.getJSONObject(it) }
+                    .firstOrNull { !it.optBoolean("prerelease") && !it.optBoolean("draft") }
+                    ?.optString("tag_name")
+                    ?.takeIf { it.isNotBlank() }
+            }
+        }
+    }.getOrNull()
 }
 
 @Composable
@@ -57,6 +102,19 @@ fun EngineInfoScreen(
     var isChecking by remember { mutableStateOf(false) }
     var latestNewPipe by remember { mutableStateOf<String?>(null) }
     var checked by remember { mutableStateOf(false) }
+
+    // Used by the button, and once automatically when the page opens.
+    val runCheck: () -> Unit = {
+        if (!isChecking) {
+            scope.launch {
+                isChecking = true
+                latestNewPipe = fetchLatestNewPipeVersion()
+                checked = true
+                isChecking = false
+            }
+        }
+    }
+    LaunchedEffect(Unit) { runCheck() }
 
     val bgColor = if (isDarkMode) Color(0xFF121212) else Color(0xFFF5F5F5)
     val bodyColor = if (isDarkMode) AmoledBlack else bgColor
@@ -128,9 +186,11 @@ fun EngineInfoScreen(
                 Text(
                     text = "Latest version : ${
                         when {
+                            isChecking -> "Checking…"
                             !checked -> "—"
+                            latestNewPipe == NEWPIPE_CURRENT -> "$NEWPIPE_CURRENT (up to date)"
                             latestNewPipe != null -> latestNewPipe!!
-                            else -> "Unknown"
+                            else -> "Couldn't check. Tap the button to retry"
                         }
                     }",
                     fontFamily = BodyFont,
@@ -183,14 +243,7 @@ fun EngineInfoScreen(
                 .padding(horizontal = 24.dp)
                 .clip(RoundedCornerShape(6.dp))
                 .background(Color.Red)
-                .clickable(enabled = !isChecking) {
-                    scope.launch {
-                        isChecking = true
-                        latestNewPipe = fetchLatestNewPipeVersion()
-                        checked = true
-                        isChecking = false
-                    }
-                }
+                .clickable(enabled = !isChecking) { runCheck() }
                 .padding(vertical = 16.dp),
             contentAlignment = Alignment.Center
         ) {
