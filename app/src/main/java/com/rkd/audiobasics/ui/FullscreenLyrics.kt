@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
@@ -50,6 +49,7 @@ import com.rkd.audiobasics.ui.theme.animatedBodyWeight
 import com.rkd.audiobasics.ui.theme.bodyFontAt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import com.rkd.audiobasics.ui.theme.AppShapes
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 // Lyrics inside the fullscreen player. Same lookup, cache, real-time/static modes and typography
@@ -359,7 +359,7 @@ fun LyricsPill(
             fontSize = 16.sp,
             color = if (isRealTime) Color.Red else textColor,
             modifier = Modifier
-                .clip(RoundedCornerShape(8.dp))
+                .clip(AppShapes.Medium)
                 .clickable(onClick = onRealTime)
                 .padding(horizontal = 6.dp, vertical = 8.dp)
         )
@@ -370,7 +370,7 @@ fun LyricsPill(
             fontSize = 16.sp,
             color = if (!isRealTime) Color.Red else textColor,
             modifier = Modifier
-                .clip(RoundedCornerShape(8.dp))
+                .clip(AppShapes.Medium)
                 .clickable(onClick = onStatic)
                 .padding(horizontal = 6.dp, vertical = 8.dp)
         )

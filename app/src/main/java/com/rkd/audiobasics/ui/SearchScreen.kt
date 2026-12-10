@@ -18,7 +18,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -70,6 +69,8 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import com.rkd.audiobasics.ui.theme.AppCorners
+import com.rkd.audiobasics.ui.theme.AppShapes
 
 // One shared client for every keystroke. Building a fresh OkHttpClient per request (as this
 // used to) meant a brand-new connection pool and a full TLS handshake each time — most of the
@@ -761,7 +762,7 @@ fun PlayByLinkDialog(
                     Spacer(Modifier.width(8.dp))
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(AppShapes.Medium)
                             .background(Color.Red)
                             .clickable {
                                 if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
@@ -801,14 +802,14 @@ private fun SearchPill(
     val pillColor = if (isDarkMode) Color(0xFF1E1E1E) else Color(0xFFE8E8E8)
     val fieldColor = if (isDarkMode) Color(0xFF121212) else Color.White
     val textColor = if (isDarkMode) Color.White else Color.Black
-    val fieldShape = RoundedCornerShape(percent = 50)
+    val fieldShape = AppShapes.Pill
 
     Column(
         modifier = Modifier
             .onSizeChanged { onHeightChanged(it.height) }
             .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
             .fillMaxWidth()
-            .pillSurface(pillColor, cornerRadius = 28.dp)
+            .pillSurface(pillColor, cornerRadius = AppCorners.Pill)
     ) {
         // Filter tabs. "Links" isn't a result type, it just opens the play-by-link dialog.
         Row(

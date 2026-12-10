@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.launch
+import com.rkd.audiobasics.ui.theme.AppShapes
 
 // ── Log Interceptor ──────────────────────────────────────────────────────────
 
@@ -108,7 +108,7 @@ fun DebugLogOverlay(logsEnabled: Boolean) {
                     containerColor = if (visible) Color(0xFFCC0000) else Color(0xFF222222)
                 ),
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                shape = RoundedCornerShape(6.dp)
+                shape = AppShapes.Small
             ) {
                 Text(
                     text = if (visible) "✕ LOG" else "🐛 LOG",
@@ -130,7 +130,7 @@ fun DebugLogOverlay(logsEnabled: Boolean) {
                     .fillMaxWidth()
                     .fillMaxHeight(0.6f)
                     .background(Color(0xEE111111))
-                    .border(1.dp, Color(0xFF444444), RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
+                    .border(1.dp, Color(0xFF444444), AppShapes.TopLarge)
             ) {
                 // Header row
                 Row(

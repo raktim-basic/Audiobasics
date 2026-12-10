@@ -3,7 +3,6 @@ package com.rkd.audiobasics.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
@@ -26,6 +25,7 @@ import com.rkd.audiobasics.data.Song
 import com.rkd.audiobasics.ui.theme.NothingFont
 import com.rkd.audiobasics.ui.theme.BodyFont
 import com.rkd.audiobasics.utils.HapticUtils
+import com.rkd.audiobasics.ui.theme.AppShapes
 
 /**
  * Shown after a YouTube link is shared into Audiobasics. Drawn as a morph popup (like every
@@ -170,7 +170,7 @@ private fun SmartInputsContent(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .size(72.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(AppShapes.Medium)
                     )
                     Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
@@ -216,7 +216,7 @@ private fun SmartInputsContent(
 
                     Box(
                         modifier = Modifier
-                            .background(Color.Red, RoundedCornerShape(10.dp))
+                            .background(Color.Red, AppShapes.Medium)
                             .clickable {
                                 if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                                 onPlayLinkSong()
@@ -285,7 +285,7 @@ private fun SmartInputMatchRow(
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .size(48.dp)
-                .clip(RoundedCornerShape(6.dp))
+                .clip(AppShapes.Small)
         )
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {

@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
@@ -30,6 +29,7 @@ import org.json.JSONArray
 import java.util.concurrent.TimeUnit
 import com.rkd.audiobasics.ui.theme.NothingFont
 import com.rkd.audiobasics.ui.theme.BodyFont
+import com.rkd.audiobasics.ui.theme.AppShapes
 
 private const val NEWPIPE_CURRENT = "v0.27.1"
 private const val YTM_CURRENT = "1.20261018.16.00"
@@ -164,7 +164,7 @@ fun EngineInfoScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(AppShapes.Medium)
                     .background(cardColor)
                     .padding(16.dp)
             ) {
@@ -204,7 +204,7 @@ fun EngineInfoScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(AppShapes.Medium)
                     .background(cardColor)
                     .padding(16.dp)
             ) {
@@ -241,7 +241,7 @@ fun EngineInfoScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp)
-                .clip(RoundedCornerShape(6.dp))
+                .clip(AppShapes.Small)
                 .background(Color.Red)
                 .clickable(enabled = !isChecking) { runCheck() }
                 .padding(vertical = 16.dp),

@@ -9,7 +9,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -44,6 +43,7 @@ import org.json.JSONArray
 import com.rkd.audiobasics.ui.theme.NothingFont
 import com.rkd.audiobasics.ui.theme.BodyFont
 import com.rkd.audiobasics.utils.HapticUtils
+import com.rkd.audiobasics.ui.theme.AppShapes
 
 const val APP_CURRENT_VERSION = "3.2.1"
 const val APP_UPDATE_APK_NAME = "Audiobasics.apk"
@@ -323,7 +323,7 @@ fun UpdaterScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(6.dp))
+                    .clip(AppShapes.Small)
                     .background(Color.Red)
                     .clickable(enabled = !isChecking) {
                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
@@ -359,7 +359,7 @@ fun UpdaterScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(6.dp))
+                        .clip(AppShapes.Small)
                         .background(Color.Red)
                         .clickable {
                             if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
@@ -431,7 +431,7 @@ fun UpdaterScreen(
             modifier = Modifier
                 .padding(horizontal = 28.dp)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
+                .clip(AppShapes.Medium)
                 .background(if (isDarkMode) Color(0xFF2A2A2A) else Color(0xFFE8E8E8))
                 .padding(16.dp)
         ) {

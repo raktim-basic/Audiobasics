@@ -9,7 +9,6 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
@@ -36,6 +35,7 @@ import com.rkd.audiobasics.ui.theme.animatedPulseWeight
 import com.rkd.audiobasics.ui.theme.animatedReorderWeight
 import com.rkd.audiobasics.ui.theme.bodyFontAt
 import com.rkd.audiobasics.utils.HapticUtils
+import com.rkd.audiobasics.ui.theme.AppShapes
 
 @Composable
 fun SongItem(
@@ -169,7 +169,7 @@ fun SongItem(
             Box(
                 modifier = Modifier
                     .size(52.dp)
-                    .clip(RoundedCornerShape(6.dp))
+                    .clip(AppShapes.Small)
                     .background(if (isDarkMode) Color(0xFF2A2A2A) else Color(0xFFE0E0E0)),
                 contentAlignment = Alignment.Center
             ) {
@@ -186,7 +186,7 @@ fun SongItem(
                 contentDescription = null,
                 modifier = Modifier
                     .size(52.dp)
-                    .clip(RoundedCornerShape(6.dp)),
+                    .clip(AppShapes.Small),
                 contentScale = ContentScale.Crop
             )
         }
@@ -208,7 +208,7 @@ fun SongItem(
                 if (showExplicit && song.isExplicit) {
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(3.dp))
+                            .clip(AppShapes.Tiny)
                             .background(explicitBgColor)
                             .padding(horizontal = 5.dp, vertical = 1.dp),
                         contentAlignment = Alignment.Center
@@ -518,7 +518,7 @@ fun BrokenHeartDialog(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(AppShapes.Medium)
                             .background(bg)
                             .clickable { dismiss(action) }
                             .padding(vertical = 12.dp),

@@ -4,8 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import android.text.InputType
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
@@ -26,6 +24,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.rkd.audiobasics.ui.theme.NothingFont
 import com.rkd.audiobasics.ui.theme.BodyFont
 import com.rkd.audiobasics.utils.HapticUtils
+import com.rkd.audiobasics.ui.theme.AppShapes
 
 // Emojis already used elsewhere in the app to represent Liked Songs' download state —
 // reserved so playlists can't be confused with that UI.
@@ -101,8 +100,8 @@ fun CreatePlaylistDialog(
             Box(
                 modifier = Modifier
                     .size(64.dp)
-                    .clip(CircleShape)
-                    .border(2.dp, if (isEmojiFieldFocused) Color.Red else subColor, CircleShape)
+                    .clip(AppShapes.Large)
+                    .border(2.dp, if (isEmojiFieldFocused) Color.Red else subColor, AppShapes.Large)
                     .clickable {
                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                         val et = emojiEditTextRef.value ?: return@clickable
@@ -205,7 +204,7 @@ fun CreatePlaylistDialog(
                     errorBorderColor = Color.Red,
                     errorCursorColor = Color.Red
                 ),
-                shape = RoundedCornerShape(12.dp)
+                shape = AppShapes.Large
             )
 
             if (isDuplicate) {
@@ -256,7 +255,7 @@ fun CreatePlaylistDialog(
                         containerColor = Color.Red,
                         disabledContainerColor = if (saving) Color.Red.copy(alpha = 0.6f) else Color.Red.copy(alpha = 0.3f)
                     ),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = AppShapes.Large
                 ) {
                     if (saving) {
                         CircularProgressIndicator(

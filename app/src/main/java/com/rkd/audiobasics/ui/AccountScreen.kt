@@ -11,7 +11,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.automirrored.filled.Logout
@@ -52,6 +51,7 @@ import org.json.JSONObject
 import org.json.JSONTokener
 import timber.log.Timber
 import kotlin.coroutines.resume
+import com.rkd.audiobasics.ui.theme.AppShapes
 
 private const val LOGIN_URL =
     "https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fmusic.youtube.com"
@@ -328,7 +328,7 @@ private fun ProfileRow(
                 model = profile.photoUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.size(48.dp).clip(CircleShape)
+                modifier = Modifier.size(48.dp).clip(AppShapes.Medium)
             )
         } else {
             Icon(

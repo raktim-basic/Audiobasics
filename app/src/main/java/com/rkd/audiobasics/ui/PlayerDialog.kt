@@ -10,7 +10,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
@@ -56,6 +55,7 @@ import com.rkd.audiobasics.utils.AudiobasicsLinks
 import com.rkd.audiobasics.utils.EasterEggUtils
 import com.rkd.audiobasics.utils.HapticUtils
 import kotlinx.coroutines.launch
+import com.rkd.audiobasics.ui.theme.AppShapes
 
 /**
  * The three faces of the player's flip card. Player is "home": Lyrics and Info each flip back
@@ -271,7 +271,7 @@ fun PlayerDialog(
                         rotationY = rotationValue
                         cameraDistance = 12f * density
                     }
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(AppShapes.XLarge)
                     .background(bgColor)
                     // The card itself must not pass taps through to the scrim behind it (which
                     // closes the whole dialog) — without this, tapping anywhere on the card that
@@ -697,7 +697,7 @@ private fun PlayerFrontContent(
                 contentDescription = null,
                 modifier = Modifier
                     .size(110.dp)
-                    .clip(RoundedCornerShape(8.dp)),
+                    .clip(AppShapes.Medium),
                 contentScale = ContentScale.Crop
             )
             Spacer(Modifier.width(16.dp))
@@ -718,7 +718,7 @@ private fun PlayerFrontContent(
                         val explicitTextColor = if (isDarkMode) Color(0xFFCCCCCC) else Color(0xFF555555)
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(3.dp))
+                                .clip(AppShapes.Tiny)
                                 .background(explicitBgColor)
                                 .padding(horizontal = 5.dp, vertical = 1.dp),
                             contentAlignment = Alignment.Center
@@ -815,7 +815,7 @@ private fun PlayerFrontContent(
                 modifier = Modifier
                     .weight(1f)
                     .height(58.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(AppShapes.Medium)
                     .clickable {
                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                         vm.skipToPrevious()
@@ -834,7 +834,7 @@ private fun PlayerFrontContent(
                 modifier = Modifier
                     .width(168.dp)
                     .height(58.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(AppShapes.Medium)
                     .background(surfaceColor)
                     .clickable {
                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
@@ -870,7 +870,7 @@ private fun PlayerFrontContent(
                 modifier = Modifier
                     .weight(1f)
                     .height(58.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(AppShapes.Medium)
                     .clickable {
                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                         vm.skipToNext()
@@ -1299,7 +1299,7 @@ private fun PlayerFrontContentV2(
                         if (song?.isExplicit == true) {
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(3.dp))
+                                    .clip(AppShapes.Tiny)
                                     .background(Color.White.copy(alpha = 0.25f))
                                     .padding(horizontal = 5.dp, vertical = 1.dp),
                                 contentAlignment = Alignment.Center
@@ -1390,7 +1390,7 @@ private fun PlayerFrontContentV2(
                         modifier = Modifier
                             .weight(1f)
                             .height(58.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(AppShapes.Medium)
                             .clickable {
                                 if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                                 vm.skipToPrevious()
@@ -1409,7 +1409,7 @@ private fun PlayerFrontContentV2(
                         modifier = Modifier
                             .width(168.dp)
                             .height(58.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(AppShapes.Medium)
                             .background(buttonBg)
                             .clickable {
                                 if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
@@ -1445,7 +1445,7 @@ private fun PlayerFrontContentV2(
                         modifier = Modifier
                             .weight(1f)
                             .height(58.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(AppShapes.Medium)
                             .clickable {
                                 if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                                 vm.skipToNext()
@@ -1521,7 +1521,7 @@ private fun PlayerFrontContentV2(
                 modifier = Modifier
                     .padding(14.dp)
                     .size(44.dp)
-                    .clip(RoundedCornerShape(50))
+                    .clip(AppShapes.Pill)
                     .background(buttonBg)
                     .clickable {
                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
@@ -1627,7 +1627,7 @@ fun DashedProgressBar(
                 modifier = Modifier
                     .weight(1f)
                     .height(3.dp)
-                    .clip(RoundedCornerShape(2.dp))
+                    .clip(AppShapes.Tiny)
                     .background(
                         if (index < displayFilled) Color(0xFFFF0000) else unfilledColor
                     )

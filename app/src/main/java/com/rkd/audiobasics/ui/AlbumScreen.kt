@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -67,6 +66,7 @@ import com.rkd.audiobasics.ui.theme.BodyFont
 import com.rkd.audiobasics.ui.theme.animatedPulseWeight
 import com.rkd.audiobasics.ui.theme.bodyFontAt
 import com.rkd.audiobasics.utils.HapticUtils
+import com.rkd.audiobasics.ui.theme.AppShapes
 
 private fun formatAlbumDuration(ms: Long): String {
     if (ms <= 0) return ""
@@ -394,7 +394,7 @@ fun AlbumScreen(
                                     modifier = Modifier
                                         .fillMaxWidth(0.75f)
                                         .aspectRatio(1f)
-                                        .clip(RoundedCornerShape(8.dp)),
+                                        .clip(AppShapes.Medium),
                                     contentScale = ContentScale.Crop
                                 )
                                 Spacer(Modifier.height(12.dp))
@@ -838,7 +838,7 @@ fun AlbumSongRow(
                     val explicitTextColor = if (isDarkMode) Color(0xFFCCCCCC) else Color(0xFF555555)
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(3.dp))
+                            .clip(AppShapes.Tiny)
                             .background(explicitBgColor)
                             .padding(horizontal = 5.dp, vertical = 1.dp),
                         contentAlignment = Alignment.Center
@@ -1013,13 +1013,13 @@ private fun OtherVersionCard(
     Column(
         modifier = Modifier
             .width(140.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(AppShapes.Medium)
             .clickable(onClick = onClick)
     ) {
         AsyncImage(
             model = album.thumbnail,
             contentDescription = null,
-            modifier = Modifier.size(140.dp).clip(RoundedCornerShape(8.dp)),
+            modifier = Modifier.size(140.dp).clip(AppShapes.Medium),
             contentScale = ContentScale.Crop
         )
         Spacer(Modifier.height(8.dp))

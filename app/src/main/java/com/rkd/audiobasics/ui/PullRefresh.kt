@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Surface
@@ -43,6 +42,7 @@ import com.rkd.audiobasics.utils.HapticUtils
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import com.rkd.audiobasics.ui.theme.AppShapes
 
 // One look for every refresh indicator in the app: a round chip with the red accent spinner.
 
@@ -191,7 +191,7 @@ fun BottomRefreshBox(
                         alpha = progress
                         translationY = (1f - progress) * 48.dp.toPx()
                     },
-                shape = CircleShape,
+                shape = AppShapes.Large,
                 color = refreshChipColor(isDarkMode),
                 shadowElevation = 6.dp
             ) {
@@ -234,7 +234,7 @@ fun LibraryRefreshOverlay(
     ) {
         Surface(
             modifier = Modifier.size(40.dp),
-            shape = CircleShape,
+            shape = AppShapes.Large,
             color = refreshChipColor(isDarkMode),
             shadowElevation = 6.dp
         ) {

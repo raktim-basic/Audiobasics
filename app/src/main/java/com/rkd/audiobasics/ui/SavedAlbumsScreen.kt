@@ -6,6 +6,7 @@ import com.rkd.audiobasics.ui.theme.trackWeightWindow
 import com.rkd.audiobasics.ui.theme.AmoledBlack
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.rkd.audiobasics.ui.theme.AppShapes
 
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -423,7 +423,7 @@ fun AlbumItem(
             Box(
                 modifier = Modifier
                     .size(56.dp)
-                    .clip(RoundedCornerShape(6.dp))
+                    .clip(AppShapes.Small)
                     .background(if (isDarkMode) Color(0xFF2A2A2A) else Color(0xFFE0E0E0)),
                 contentAlignment = Alignment.Center
             ) {
@@ -440,7 +440,7 @@ fun AlbumItem(
                 contentDescription = null,
                 modifier = Modifier
                     .size(56.dp)
-                    .clip(RoundedCornerShape(6.dp)),
+                    .clip(AppShapes.Small),
                 contentScale = ContentScale.Crop
             )
         }

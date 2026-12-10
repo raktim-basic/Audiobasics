@@ -20,7 +20,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.DraggableState
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
@@ -70,6 +69,8 @@ import com.rkd.audiobasics.utils.HapticUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import com.rkd.audiobasics.ui.theme.AppCorners
+import com.rkd.audiobasics.ui.theme.AppShapes
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 // Fullscreen player (Settings > Appearance > Player design > Fullscreen)
@@ -461,8 +462,8 @@ private fun FullscreenPlayerContent(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .size(side)
-                        .shadow(10.dp, RoundedCornerShape(6.dp))
-                        .clip(RoundedCornerShape(6.dp))
+                        .shadow(10.dp, AppShapes.Small)
+                        .clip(AppShapes.Small)
                 )
             }
         }
@@ -515,7 +516,7 @@ private fun FullscreenPlayerContent(
             if (song?.isExplicit == true) {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(3.dp))
+                        .clip(AppShapes.Tiny)
                         .background(if (isDarkMode) Color(0xFF444444) else Color(0xFFC4C4C4))
                         .padding(horizontal = 5.dp, vertical = 1.dp),
                     contentAlignment = Alignment.Center
@@ -602,7 +603,7 @@ private fun FullscreenPlayerContent(
                 modifier = Modifier
                     .weight(1f)
                     .height(58.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(AppShapes.Medium)
                     .clickable {
                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                         vm.skipToPrevious()
@@ -621,7 +622,7 @@ private fun FullscreenPlayerContent(
                 modifier = Modifier
                     .width(168.dp)
                     .height(58.dp)
-                    .pillSurface(pillBg, 8.dp)
+                    .pillSurface(pillBg, AppCorners.Medium)
                     .clickable {
                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                         vm.togglePlayPause()
@@ -654,7 +655,7 @@ private fun FullscreenPlayerContent(
                 modifier = Modifier
                     .weight(1f)
                     .height(58.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(AppShapes.Medium)
                     .clickable {
                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                         vm.skipToNext()

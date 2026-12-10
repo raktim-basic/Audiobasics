@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.QueueMusic
@@ -32,6 +31,7 @@ import com.rkd.audiobasics.ui.theme.BodyFont
 import com.rkd.audiobasics.ui.theme.bodyFontAt
 import com.rkd.audiobasics.ui.theme.animatedPulseWeight
 import com.rkd.audiobasics.utils.HapticUtils
+import com.rkd.audiobasics.ui.theme.AppShapes
 
 @Composable
 fun SearchArtistsScreen(
@@ -147,7 +147,7 @@ fun ArtistRowItem(
             contentDescription = null,
             modifier = Modifier
                 .size(60.dp)
-                .clip(CircleShape),
+                .clip(AppShapes.Medium),
             contentScale = ContentScale.Crop
         )
         Spacer(Modifier.width(16.dp))

@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
@@ -20,6 +19,7 @@ import androidx.compose.ui.unit.sp
 import com.rkd.audiobasics.ui.theme.NothingFont
 import com.rkd.audiobasics.ui.theme.BodyFont
 import com.rkd.audiobasics.utils.HapticUtils
+import com.rkd.audiobasics.ui.theme.AppShapes
 
 /**
  * Small floating dialog shown while the update APK downloads. The Cancel button or back press
@@ -65,7 +65,7 @@ fun DownloadProgressDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(4.dp)
-                        .clip(RoundedCornerShape(2.dp)),
+                        .clip(AppShapes.Tiny),
                     color = Color.Red,
                     trackColor = trackColor
                 )
@@ -74,7 +74,7 @@ fun DownloadProgressDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(4.dp)
-                        .clip(RoundedCornerShape(2.dp))
+                        .clip(AppShapes.Tiny)
                         .background(trackColor)
                 ) {
                     Box(
@@ -142,7 +142,7 @@ fun InstallingDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(4.dp)
-                    .clip(RoundedCornerShape(2.dp)),
+                    .clip(AppShapes.Tiny),
                 color = Color.Red,
                 trackColor = trackColor
             )

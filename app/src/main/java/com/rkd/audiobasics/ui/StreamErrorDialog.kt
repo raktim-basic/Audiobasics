@@ -3,7 +3,6 @@ package com.rkd.audiobasics.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -19,6 +18,7 @@ import androidx.compose.ui.unit.sp
 import com.rkd.audiobasics.ui.theme.NothingFont
 import com.rkd.audiobasics.ui.theme.BodyFont
 import com.rkd.audiobasics.utils.HapticUtils
+import com.rkd.audiobasics.ui.theme.AppShapes
 
 /** One song that couldn't be played or downloaded, and why. */
 data class StreamErrorEntry(
@@ -141,7 +141,7 @@ private fun StreamErrorContent(
                             color = textColor,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(logBgColor, RoundedCornerShape(8.dp))
+                                .background(logBgColor, AppShapes.Medium)
                                 .padding(10.dp)
                         )
                     }

@@ -30,7 +30,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.ArrowBack
@@ -82,6 +81,7 @@ import com.rkd.audiobasics.ui.theme.animatedSettingWeight
 import com.rkd.audiobasics.ui.theme.animatedPulseWeight
 import com.rkd.audiobasics.ui.theme.BodyFont
 import com.rkd.audiobasics.utils.HapticUtils
+import com.rkd.audiobasics.ui.theme.AppShapes
 
 sealed class SettingsPage {
     object Main : SettingsPage()
@@ -633,7 +633,7 @@ private fun AppearancePage(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(AppShapes.Medium)
                         .background(if (isDarkMode) Color(0xFF2A2A2A) else Color(0xFFE0E0E0)),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
@@ -647,7 +647,7 @@ private fun AppearancePage(
                         Row(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(AppShapes.Medium)
                                 .background(if (isSelected) Color.Red else Color.Transparent)
                                 .clickable {
                                     if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
@@ -714,7 +714,7 @@ private fun AppearancePage(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(AppShapes.Medium)
                         .background(if (isDarkMode) Color(0xFF2A2A2A) else Color(0xFFE0E0E0)),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
@@ -728,7 +728,7 @@ private fun AppearancePage(
                         Row(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(AppShapes.Medium)
                                 .background(if (isSelected) Color.Red else Color.Transparent)
                                 .clickable {
                                     if (isAnniversaryDay) {
@@ -790,8 +790,8 @@ private fun AppearancePage(
                     )
                     Text(
                         text = "Hide controls automatically",
-                        fontFamily = BodyFont,
-                        fontWeight = FontWeight.Normal,
+                        fontFamily = bodyFontAt(settingWeight),
+                        fontWeight = FontWeight(settingWeight),
                         fontSize = 12.sp,
                         color = if (isDarkMode) Color(0xFF888888) else Color(0xFF666666)
                     )
@@ -837,8 +837,8 @@ private fun AppearancePage(
                     )
                     Text(
                         text = "Change weight on taps and long presses",
-                        fontFamily = BodyFont,
-                        fontWeight = FontWeight.Normal,
+                        fontFamily = bodyFontAt(settingWeight),
+                        fontWeight = FontWeight(settingWeight),
                         fontSize = 12.sp,
                         color = if (isDarkMode) Color(0xFF888888) else Color(0xFF666666)
                     )
@@ -916,7 +916,7 @@ private fun GeneralPage(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(AppShapes.Medium)
                             .background(Color.Red)
                             .clickable {
                                 if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
@@ -937,7 +937,7 @@ private fun GeneralPage(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(AppShapes.Medium)
                             .background(if (isDarkMode) Color(0xFF2A2A2A) else Color(0xFFE0E0E0))
                             .clickable {
                                 if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
@@ -958,7 +958,7 @@ private fun GeneralPage(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(AppShapes.Medium)
                             .clickable {
                                 if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                                 showStreamOnlyChoice = false
@@ -1072,6 +1072,8 @@ private fun GeneralPage(
                     )
                     Text(
                         text = "Apply the set tempo/pitch to all songs",
+                        fontFamily = bodyFontAt(settingWeight),
+                        fontWeight = FontWeight(settingWeight),
                         fontSize = 12.sp,
                         color = textColor.copy(alpha = 0.6f)
                     )
@@ -1116,6 +1118,8 @@ private fun GeneralPage(
                     )
                     Text(
                         text = "Show option to share Youtube links on share alongside Audiobasics link",
+                        fontFamily = bodyFontAt(settingWeight),
+                        fontWeight = FontWeight(settingWeight),
                         fontSize = 12.sp,
                         color = textColor.copy(alpha = 0.6f)
                     )
@@ -1160,6 +1164,8 @@ private fun GeneralPage(
                     )
                     Text(
                         text = "Turns down songs that are mastered louder, so volume stays even between songs",
+                        fontFamily = bodyFontAt(settingWeight),
+                        fontWeight = FontWeight(settingWeight),
                         fontSize = 12.sp,
                         color = textColor.copy(alpha = 0.6f)
                     )
@@ -1204,6 +1210,8 @@ private fun GeneralPage(
                     )
                     Text(
                         text = "Don't download songs, play everything over the internet",
+                        fontFamily = bodyFontAt(settingWeight),
+                        fontWeight = FontWeight(settingWeight),
                         fontSize = 12.sp,
                         color = textColor.copy(alpha = 0.6f)
                     )
@@ -1252,7 +1260,7 @@ private fun GeneralPage(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(AppShapes.Medium)
                         .background(if (isDarkMode) Color(0xFF2A2A2A) else Color(0xFFE0E0E0)),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
@@ -1266,7 +1274,7 @@ private fun GeneralPage(
                         Row(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(AppShapes.Medium)
                                 .background(if (isSelected) Color.Red else Color.Transparent)
                                 .clickable {
                                     if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
@@ -1382,7 +1390,7 @@ private fun LibraryPage(
             confirmButton = {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(AppShapes.Medium)
                         .background(Color.Red)
                         .clickable {
                             if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)

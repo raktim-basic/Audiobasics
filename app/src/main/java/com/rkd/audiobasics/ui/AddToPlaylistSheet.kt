@@ -5,8 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,6 +23,7 @@ import com.rkd.audiobasics.ui.theme.animatedBodyWeight
 import com.rkd.audiobasics.ui.theme.bodyFontAt
 import com.rkd.audiobasics.utils.HapticUtils
 import kotlinx.coroutines.launch
+import com.rkd.audiobasics.ui.theme.AppShapes
 
 /**
  * Tapping a row only SELECTS it. Nothing is added or removed until Done, which applies every
@@ -195,7 +194,7 @@ fun AddToPlaylistSheet(
                             containerColor = Color.Red,
                             disabledContainerColor = Color.Red.copy(alpha = 0.6f)
                         ),
-                        shape = RoundedCornerShape(20.dp)
+                        shape = AppShapes.XLarge
                     ) {
                         if (saving) {
                             CircularProgressIndicator(
@@ -237,7 +236,7 @@ private fun PlaylistPickerRow(
         Box(
             modifier = Modifier
                 .size(48.dp)
-                .clip(CircleShape)
+                .clip(AppShapes.Large)
                 .background(Color.Transparent),
             contentAlignment = Alignment.Center
         ) {

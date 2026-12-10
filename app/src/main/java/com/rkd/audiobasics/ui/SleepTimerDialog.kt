@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -20,6 +19,7 @@ import androidx.compose.ui.unit.sp
 import com.rkd.audiobasics.ui.theme.NothingFont
 import com.rkd.audiobasics.ui.theme.BodyFont
 import com.rkd.audiobasics.utils.HapticUtils
+import com.rkd.audiobasics.ui.theme.AppShapes
 /**
  * The sleep timer entry dialog — a single scrubber screen. Dragging/stepping down to the very
  * start (0 filled dots, left of the first 5-minute dot) selects "End of the song" instead of a
@@ -274,7 +274,7 @@ private fun SleepTimerDotScrubber(
                 modifier = Modifier
                     .weight(1f)
                     .aspectRatio(1f)
-                    .clip(CircleShape)
+                    .clip(AppShapes.Tiny)
                     .background(if (index < displayFilled) Color.Red else unfilledColor)
                     .clickable(
                         indication = null,

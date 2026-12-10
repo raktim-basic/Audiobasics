@@ -57,6 +57,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.*
 import android.os.SystemClock
+import com.rkd.audiobasics.ui.theme.AppCorners
 import kotlinx.coroutines.launch
 import kotlin.math.max
 import kotlin.math.min
@@ -554,6 +555,7 @@ private fun morphFrame(
     origin: Offset,
     anchor: Rect?,
     endRadius: Float,
+    triggerRadius: Float,
     p: Float
 ): MorphFrame {
     val t = p.coerceIn(0f, 1f)
@@ -568,7 +570,8 @@ private fun morphFrame(
         right = size.width,
         bottom = size.height
     )
-    val startRadius = if (anchor != null) min(start.width, start.height) / 2f else endRadius
+    // Squarish look: start from the trigger's own (small) corner, not a full circle.
+    val startRadius = if (anchor != null) min(triggerRadius, min(start.width, start.height) / 2f) else endRadius
     val rect = Rect(
         left = start.left + (end.left - start.left) * t,
         top = start.top + (end.top - start.top) * t,
@@ -601,7 +604,7 @@ private fun MorphContainer(entry: MorphEntry, state: MorphOverlayState) {
     // In dark mode, only anchored menus get the explicit outline. Centered dialogs stay clean.
     val isDarkMenu = isDarkTheme && isAnchored
     val scrimAlpha = if (isAnchored) 0f else 0.5f
-    val cornerRadius = if (isAnchored) 12.dp else 16.dp
+    val cornerRadius = if (isAnchored) AppCorners.Large else AppCorners.XLarge
     val elevation = if (isDarkMenu) 0.dp else 8.dp
 
     val requestClose = remember(entry) { { state.requestClose(entry) } }
@@ -769,6 +772,7 @@ private fun MorphSurface(
 ) {
     val density = LocalDensity.current
     val endRadiusPx = with(density) { cornerRadius.toPx() }
+    val triggerRadiusPx = with(density) { AppCorners.Pill.toPx() }
     val close = remember(entry) { requestClose }
 
     Box(
@@ -781,6 +785,7 @@ private fun MorphSurface(
                     geometry.origin,
                     entry.currentAnchor(),
                     endRadiusPx,
+                    triggerRadiusPx,
                     p
                 )
                 shadowElevation = if (isDarkMenu || entry.bare) 0f else {
@@ -797,6 +802,7 @@ private fun MorphSurface(
                     geometry.origin,
                     entry.currentAnchor(),
                     endRadiusPx,
+                    triggerRadiusPx,
                     p
                 )
 
