@@ -73,6 +73,7 @@ fun AppTheme(
     MaterialTheme(
         colorScheme = if (darkTheme) DarkColors else LightColors,
         typography = AppTypography,
+        shapes = AppMaterialShapes,
         content = content
     )
 }
