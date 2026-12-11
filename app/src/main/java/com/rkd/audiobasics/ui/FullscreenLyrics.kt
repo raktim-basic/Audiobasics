@@ -168,21 +168,7 @@ fun FullscreenLyricsArea(
     // the person is scrolling by hand; when they let go it glides back to the current line.
     LaunchedEffect(currentLineIndex, showSynced, userScrolling) {
         if (showSynced && currentLineIndex >= 0 && !userScrolling) {
-            val info = syncedState.layoutInfo
-            val target = info.visibleItemsInfo.firstOrNull { it.index == currentLineIndex }
-            if (target != null) {
-                val viewportH = (info.viewportEndOffset - info.viewportStartOffset).toFloat()
-                val desiredTop = viewportH * 0.33f - target.size / 2f
-                // Item offsets don't include the content padding, so measure from the viewport's
-                // own start (which is minus the padding) to get the line's real place on screen.
-                val lineTop = (target.offset - info.viewportStartOffset).toFloat()
-                syncedState.animateScrollBy(
-                    value = lineTop - desiredTop,
-                    animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing)
-                )
-            } else {
-                syncedState.animateScrollToItem((currentLineIndex - 2).coerceAtLeast(0))
-            }
+            syncedState.glideToLine(currentLineIndex)
         }
     }
 
