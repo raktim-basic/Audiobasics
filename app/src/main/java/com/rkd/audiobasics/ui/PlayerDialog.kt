@@ -30,6 +30,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.alpha
@@ -1507,7 +1508,7 @@ private fun PlayerFrontContentV2(
                 modifier = Modifier
                     .padding(14.dp)
                     .size(44.dp)
-                    .clip(AppShapes.Pill)
+                    .clip(CircleShape)
                     .background(buttonBg)
                     .clickable {
                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)

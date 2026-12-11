@@ -73,7 +73,7 @@ fun WallpaperResetPrompt(isDarkMode: Boolean, hapticsEnabled: Boolean, context: 
         },
         isDarkMode = isDarkMode,
         title = {
-            Text("Legacy lockscreen", fontFamily = NothingFont, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = textColor)
+            Text("Music wallpaper", fontFamily = NothingFont, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = textColor)
         },
         text = {
             Text(

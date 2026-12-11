@@ -858,6 +858,13 @@ private fun AppearancePage(
                 )
             }
 
+            // Lock screen album art wallpaper (switch + fallback wallpaper with preview)
+            MusicWallpaperSettings(
+                isDarkMode = isDarkMode,
+                hapticsEnabled = hapticsEnabled,
+                context = context
+            )
+
             Spacer(Modifier.weight(1f))
 
 
@@ -1706,93 +1713,6 @@ private fun DevToolsPage(
             )
 
             SyncPreviewRow(vm = vm, isDarkMode = isDarkMode, hapticsEnabled = hapticsEnabled)
-
-            // Lock screen album art wallpaper: opens the live wallpaper picker, and shows whether
-            // Audiobasics is currently the lock screen wallpaper (re-checked every time the app resumes).
-            var wallpaperActive by remember { mutableStateOf(WallpaperStatus.isActive(context)) }
-            DisposableEffect(context) {
-                val owner = generateSequence(context) { (it as? ContextWrapper)?.baseContext }
-                    .filterIsInstance<LifecycleOwner>().firstOrNull()
-                val observer = LifecycleEventObserver { _, event ->
-                    if (event == Lifecycle.Event.ON_RESUME) wallpaperActive = WallpaperStatus.refresh(context)
-                }
-                owner?.lifecycle?.addObserver(observer)
-                onDispose { owner?.lifecycle?.removeObserver(observer) }
-            }
-            SettingsRow(
-                isDarkMode = isDarkMode,
-                title = "Lock screen wallpaper",
-                subtitle = if (wallpaperActive) "Active. Tap to change" else "Not active. Tap to set it up",
-                icon = {
-                    Icon(
-                        Icons.Default.Palette,
-                        contentDescription = null,
-                        tint = textColor,
-                        modifier = Modifier.size(24.dp)
-                    )
-                },
-                onClick = {
-                    if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
-                    if (!openAlbumArtWallpaperPicker(context)) {
-                        Toast.makeText(context, "Live wallpaper picker not available", Toast.LENGTH_SHORT).show()
-                    }
-                }
-            )
-
-            // Fallback wallpaper: what the lock screen shows whenever Audiobasics is not running.
-            var fallbackSet by remember { mutableStateOf(FallbackWallpaper.exists(context)) }
-            val fallbackScope = rememberCoroutineScope()
-            val pickFallback = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-                if (uri != null) {
-                    fallbackScope.launch {
-                        val ok = withContext(Dispatchers.IO) { FallbackWallpaper.setFromUri(context, uri) }
-                        fallbackSet = FallbackWallpaper.exists(context)
-                        Toast.makeText(
-                            context,
-                            if (ok) "Fallback wallpaper set" else "Couldn't use that image",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                }
-            }
-            SettingsRow(
-                isDarkMode = isDarkMode,
-                title = "Fallback wallpaper",
-                subtitle = if (fallbackSet) "Custom image. Shown when Audiobasics isn't running"
-                else "Black. Shown when Audiobasics isn't running. Tap to choose",
-                icon = {
-                    Icon(
-                        Icons.Default.Palette,
-                        contentDescription = null,
-                        tint = textColor,
-                        modifier = Modifier.size(24.dp)
-                    )
-                },
-                onClick = {
-                    if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
-                    pickFallback.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                }
-            )
-            if (fallbackSet) {
-                SettingsRow(
-                    isDarkMode = isDarkMode,
-                    title = "Reset fallback to black",
-                    subtitle = "Remove the custom fallback image",
-                    icon = {
-                        Icon(
-                            Icons.Default.Refresh,
-                            contentDescription = null,
-                            tint = textColor,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    },
-                    onClick = {
-                        if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
-                        FallbackWallpaper.clear(context)
-                        fallbackSet = false
-                    }
-                )
-            }
 
             Row(
                 modifier = Modifier

@@ -442,7 +442,7 @@ fun BackQueuePill(
     }
 }
 
-/** One button: back, as a round button on the left. */
+/** One button: back, as a circle on the left. */
 @Composable
 fun BackOnlyPill(
     isDarkMode: Boolean,
@@ -454,7 +454,7 @@ fun BackOnlyPill(
     Box(
         modifier = Modifier
             .padding(start = 16.dp, bottom = PillGapAboveMiniPlayer)
-            .pillSurface(pillColor(isDarkMode))
+            .pillSurface(pillColor(isDarkMode), cornerRadius = 28.dp) // half of 56dp: a circle
             .size(56.dp),
         contentAlignment = Alignment.Center
     ) {
