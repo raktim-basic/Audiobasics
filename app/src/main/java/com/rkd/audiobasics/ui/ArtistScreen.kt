@@ -301,8 +301,7 @@ fun ArtistScreen(
                                             Spacer(Modifier.width(12.dp))
                                             Text(
                                                 text = "Wiki",
-                                                fontFamily = BodyFont,
-                                                fontWeight = FontWeight.Bold,
+                                                fontFamily = NothingFont,
                                                 fontSize = 16.sp,
                                                 color = Color(0xFF4A90E2),
                                                 textDecoration = TextDecoration.Underline,
