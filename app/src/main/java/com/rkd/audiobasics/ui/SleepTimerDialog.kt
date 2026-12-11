@@ -247,7 +247,7 @@ private fun CustomSleepTimerContent(
 
     Column {
         Text(
-            text = "Sleep timer : " + if (selectedDots == 0) "End of the song" else "${minutes}m",
+            text = "Sleep timer : " + if (selectedDots == 0) "End of the song" else formatCountdown(minutes * 60_000L),
             fontFamily = NothingFont,
             fontWeight = FontWeight.Bold,
             fontSize = 18.sp,

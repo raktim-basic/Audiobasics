@@ -38,9 +38,11 @@ private fun <T> MutableList<T>.move(fromIndex: Int, toIndex: Int) {
 
 fun formatCountdown(remainingMs: Long): String {
     val totalSec = (remainingMs / 1000).coerceAtLeast(0)
-    val m = totalSec / 60
+    val h = totalSec / 3600
+    val m = (totalSec % 3600) / 60
     val s = totalSec % 60
-    return "%d:%02d".format(m, s)
+    // Hours once it passes an hour (70 min -> 1:10:00), plain m:ss below that.
+    return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
 }
 
 @Composable
@@ -141,19 +143,12 @@ fun QueueScreen(
     }
 
     if (showSleepDialog) {
-        SleepTimerDialog(
+        SleepTimerFlow(
+            vm = vm,
             isDarkMode = isDarkMode,
             hapticsEnabled = hapticsEnabled,
             context = context,
-            onDismiss = { showSleepDialog = false },
-            onEndOfSong = {
-                showSleepDialog = false
-                vm.startEndOfSongSleepTimer()
-            },
-            onCustom = { minutes ->
-                showSleepDialog = false
-                vm.startCustomSleepTimer(minutes)
-            }
+            onDismiss = { showSleepDialog = false }
         )
     }
 
@@ -172,9 +167,8 @@ fun QueueScreen(
                 onSleepTimer = {
                     if (queue.isEmpty()) {
                         Toast.makeText(context, "Nothing is playing", Toast.LENGTH_SHORT).show()
-                    } else if (sleepTimerMode != MusicViewModel.SLEEP_TIMER_OFF) {
-                        vm.cancelSleepTimer()
                     } else {
+                        // Running or not, the flow decides: countdown with Stop/Edit, or the picker.
                         showSleepDialog = true
                     }
                 },
