@@ -41,6 +41,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -97,7 +98,11 @@ fun MusicWallpaperSettings(
                 wallpaperActive = WallpaperStatus.refresh(context)
                 if (askFallbackAfterApply) {
                     askFallbackAfterApply = false
-                    if (wallpaperActive) showFallbackDialog = true
+                    if (wallpaperActive) {
+                        showFallbackDialog = true
+                        // Asked now; only switching the wallpaper off by hand makes it ask again.
+                        WallpaperStatus.setAskFallback(context, false)
+                    }
                 }
             }
         }
@@ -189,7 +194,7 @@ fun MusicWallpaperSettings(
                 if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                 if (turnOn) {
                     if (openAlbumArtWallpaperPicker(context)) {
-                        askFallbackAfterApply = true
+                        askFallbackAfterApply = WallpaperStatus.shouldAskFallback(context)
                     } else {
                         Toast.makeText(context, "Live wallpaper picker not available", Toast.LENGTH_SHORT).show()
                     }
@@ -203,6 +208,8 @@ fun MusicWallpaperSettings(
                         false
                     }
                     WallpaperStatus.dontRemindAgain(context)
+                    // Switched off by hand: the next time it is turned on, ask for a fallback again.
+                    WallpaperStatus.setAskFallback(context, true)
                     wallpaperActive = WallpaperStatus.isActive(context)
                     if (!cleared) {
                         Toast.makeText(context, "Couldn't turn it off. Change the lock screen wallpaper in system settings", Toast.LENGTH_LONG).show()
@@ -227,7 +234,8 @@ fun MusicWallpaperSettings(
         modifier = Modifier
             .fillMaxWidth()
             .background(surfaceColor)
-            .clickable {
+            .alpha(if (wallpaperActive) 1f else 0.4f)
+            .clickable(enabled = wallpaperActive) {
                 if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                 showFallbackDialog = true
             }

@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rkd.audiobasics.cache.CacheManager
@@ -265,11 +266,14 @@ fun LyricsCardContent(
                                 prewrapLyric(line.text, style, textMeasurer, (widthPx / wrapScale).toInt())
                             }
                         }
+                        // Half a screen of room above the first line and below the last one, so the
+                        // lyrics begin and end around the middle instead of jammed against an edge.
+                        val edgePad = (maxHeight / 2 - 14.dp).coerceAtLeast(16.dp)
                         LazyColumn(
                             state = listState,
                             modifier = Modifier.fillMaxSize(),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
-                            contentPadding = PaddingValues(vertical = 16.dp)
+                            contentPadding = PaddingValues(vertical = edgePad)
                         ) {
                             itemsIndexed(syncedLines) { index, _ ->
                                 val isCurrent = index == currentLineIndex

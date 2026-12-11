@@ -279,6 +279,10 @@ fun FullscreenPlayerSheet(
             if (!hasSong && !state.isCollapsed) state.snapTo(state.collapsedBound)
         }
 
+        // While the lyrics are open the sheet can't be swiped away (the lyrics need the vertical
+        // drags for scrolling); back or the pill's back arrow leaves the lyrics first.
+        var lyricsOpen by remember { mutableStateOf(false) }
+
         Box(
             modifier = Modifier
                 .offset {
@@ -289,8 +293,8 @@ fun FullscreenPlayerSheet(
                         (1f - state.progress.coerceIn(0f, 1f))).roundToInt()
                     IntOffset(x = 0, y = y - lift)
                 }
-                .pointerInput(state, hasSong) {
-                    if (!hasSong) return@pointerInput
+                .pointerInput(state, hasSong, lyricsOpen) {
+                    if (!hasSong || lyricsOpen) return@pointerInput
                     val velocityTracker = VelocityTracker()
                     detectVerticalDragGestures(
                         onVerticalDrag = { change, dragAmount ->
@@ -312,13 +316,18 @@ fun FullscreenPlayerSheet(
         ) {
             if (!state.isCollapsed && hasSong) {
                 BackHandler(onBack = state::collapseSoft)
-                val sheetNestedScroll = remember(state) { state.preUpPostDownNestedScrollConnection }
+                val sheetNestedScroll = remember(state, lyricsOpen) {
+                    // Lyrics open: hand nothing to the sheet, so a downward overscroll at the top of
+                    // the lyrics doesn't drag the player closed.
+                    if (lyricsOpen) object : NestedScrollConnection {} else state.preUpPostDownNestedScrollConnection
+                }
                 FullscreenPlayerContent(
                     vm = vm,
                     isDarkMode = isDarkMode,
                     sheetNestedScroll = sheetNestedScroll,
                     onCollapse = state::collapseSoft,
-                    onNavigateQueue = onNavigateQueue
+                    onNavigateQueue = onNavigateQueue,
+                    onLyricsModeChange = { lyricsOpen = it }
                 )
             }
 
@@ -369,7 +378,8 @@ private fun FullscreenPlayerContent(
     isDarkMode: Boolean,
     sheetNestedScroll: NestedScrollConnection,
     onCollapse: () -> Unit,
-    onNavigateQueue: () -> Unit
+    onNavigateQueue: () -> Unit,
+    onLyricsModeChange: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
     val hapticsEnabled by vm.hapticsEnabled.collectAsState()
@@ -415,6 +425,12 @@ private fun FullscreenPlayerContent(
 
     // Back closes the lyrics first, then (via the sheet's own handler) the player.
     BackHandler(enabled = lyricsMode) { lyricsMode = false }
+    // Tell the sheet whether lyrics are open (it blocks swipe-down-to-close then); also reset when
+    // this content leaves, so a closed player never leaves the sheet locked.
+    DisposableEffect(lyricsMode) {
+        onLyricsModeChange(lyricsMode)
+        onDispose { onLyricsModeChange(false) }
+    }
 
     // Same composition as ViMusic's player: a fixed top margin, then the artwork (weight 1.25)
     // above the controls block (weight 1) whose spacers share the leftover height. The gap

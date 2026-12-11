@@ -36,6 +36,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rkd.audiobasics.cache.CacheManager
@@ -258,11 +259,17 @@ fun FullscreenLyricsArea(
                             prewrapLyric(line.text, style, textMeasurer, (widthPx / wrapScale).toInt())
                         }
                     }
+                    // Half a screen of room above the first line and below the last one, so the
+                    // lyrics begin and end around the middle instead of jammed against an edge.
+                    val edgePad = maxHeight / 2 - 14.dp
                     LazyColumn(
                         state = syncedState,
                         modifier = Modifier.fillMaxSize().nestedScroll(sheetNestedScroll),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
-                        contentPadding = PaddingValues(top = 32.dp, bottom = 112.dp)
+                        contentPadding = PaddingValues(
+                            top = edgePad.coerceAtLeast(32.dp),
+                            bottom = edgePad.coerceAtLeast(112.dp)
+                        )
                     ) {
                         itemsIndexed(syncedLines) { index, _ ->
                             val isCurrent = index == currentLineIndex
