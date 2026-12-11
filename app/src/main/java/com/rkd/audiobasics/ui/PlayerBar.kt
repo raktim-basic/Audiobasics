@@ -3,7 +3,6 @@ package com.rkd.audiobasics.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Pause
@@ -27,6 +26,7 @@ import coil.compose.AsyncImage
 import com.rkd.audiobasics.data.Song
 import com.rkd.audiobasics.ui.theme.NothingFont
 import com.rkd.audiobasics.utils.HapticUtils
+import com.rkd.audiobasics.ui.theme.AppShapes
 
 /** Colour laid over the played part of the player bar (and the navigation bar under it). */
 fun playerBarPlayedShade(isDarkMode: Boolean): Color =
@@ -52,7 +52,7 @@ fun PlayerBar(
 
     val bgColor = if (isDarkMode) Color(0xFF1E1E1E) else Color(0xFFE0E0E0)
     // Only the top corners are rounded: the bottom edge sits flush against the system navigation bar.
-    val barShape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+    val barShape = AppShapes.TopLarge
     val textColor = if (isDarkMode) Color.White else Color.Black
     val subTextColor = if (isDarkMode) Color(0xFFAAAAAA) else Color(0xFF888888)
 
@@ -70,7 +70,7 @@ fun PlayerBar(
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .clip(RoundedCornerShape(6.dp))
+                    .clip(AppShapes.Small)
                     .background(if (isDarkMode) Color.Gray.copy(alpha = 0.3f) else Color.White)
             )
             Spacer(Modifier.width(12.dp))
@@ -130,7 +130,7 @@ fun PlayerBar(
             contentDescription = null,
             modifier = Modifier
                 .size(44.dp)
-                .clip(RoundedCornerShape(6.dp)),
+                .clip(AppShapes.Small),
             contentScale = ContentScale.Crop
         )
 
@@ -150,7 +150,7 @@ fun PlayerBar(
                     val explicitTextColor = if (isDarkMode) Color(0xFFCCCCCC) else Color(0xFF555555)
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(3.dp))
+                            .clip(AppShapes.Tiny)
                             .background(explicitBgColor)
                             .padding(horizontal = 5.dp, vertical = 1.dp),
                         contentAlignment = Alignment.Center

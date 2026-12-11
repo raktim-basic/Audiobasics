@@ -1,7 +1,21 @@
 package com.rkd.audiobasics.ui
 
 import com.rkd.audiobasics.ui.theme.AmoledBlack
+import android.app.WallpaperManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.ContextWrapper
+import android.os.Build
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import android.content.Intent
+import androidx.activity.result.PickVisualMediaRequest
+import com.rkd.audiobasics.wallpaper.FallbackWallpaper
+import com.rkd.audiobasics.wallpaper.WallpaperStatus
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -16,7 +30,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.ArrowBack
@@ -68,6 +81,7 @@ import com.rkd.audiobasics.ui.theme.animatedSettingWeight
 import com.rkd.audiobasics.ui.theme.animatedPulseWeight
 import com.rkd.audiobasics.ui.theme.BodyFont
 import com.rkd.audiobasics.utils.HapticUtils
+import com.rkd.audiobasics.ui.theme.AppShapes
 
 sealed class SettingsPage {
     object Main : SettingsPage()
@@ -492,7 +506,7 @@ private fun SettingsMainPage(
                                 if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                                 context.startActivity(
                                     Intent(Intent.ACTION_VIEW,
-                                        Uri.parse("https://discord.gg/FaW4jUU5Z"))
+                                        Uri.parse("https://discord.gg/YRHV7SNAeQ"))
                                 )
                             }
                         )
@@ -619,7 +633,7 @@ private fun AppearancePage(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(AppShapes.Medium)
                         .background(if (isDarkMode) Color(0xFF2A2A2A) else Color(0xFFE0E0E0)),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
@@ -633,7 +647,7 @@ private fun AppearancePage(
                         Row(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(AppShapes.Medium)
                                 .background(if (isSelected) Color.Red else Color.Transparent)
                                 .clickable {
                                     if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
@@ -700,7 +714,7 @@ private fun AppearancePage(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(AppShapes.Medium)
                         .background(if (isDarkMode) Color(0xFF2A2A2A) else Color(0xFFE0E0E0)),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
@@ -714,7 +728,7 @@ private fun AppearancePage(
                         Row(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(AppShapes.Medium)
                                 .background(if (isSelected) Color.Red else Color.Transparent)
                                 .clickable {
                                     if (isAnniversaryDay) {
@@ -776,8 +790,8 @@ private fun AppearancePage(
                     )
                     Text(
                         text = "Hide controls automatically",
-                        fontFamily = BodyFont,
-                        fontWeight = FontWeight.Normal,
+                        fontFamily = bodyFontAt(settingWeight),
+                        fontWeight = FontWeight(settingWeight),
                         fontSize = 12.sp,
                         color = if (isDarkMode) Color(0xFF888888) else Color(0xFF666666)
                     )
@@ -823,8 +837,8 @@ private fun AppearancePage(
                     )
                     Text(
                         text = "Change weight on taps and long presses",
-                        fontFamily = BodyFont,
-                        fontWeight = FontWeight.Normal,
+                        fontFamily = bodyFontAt(settingWeight),
+                        fontWeight = FontWeight(settingWeight),
                         fontSize = 12.sp,
                         color = if (isDarkMode) Color(0xFF888888) else Color(0xFF666666)
                     )
@@ -843,6 +857,13 @@ private fun AppearancePage(
                     )
                 )
             }
+
+            // Lock screen album art wallpaper (switch + fallback wallpaper with preview)
+            MusicWallpaperSettings(
+                isDarkMode = isDarkMode,
+                hapticsEnabled = hapticsEnabled,
+                context = context
+            )
 
             Spacer(Modifier.weight(1f))
 
@@ -902,7 +923,7 @@ private fun GeneralPage(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(AppShapes.Medium)
                             .background(Color.Red)
                             .clickable {
                                 if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
@@ -914,7 +935,7 @@ private fun GeneralPage(
                     ) {
                         Text(
                             "Clear downloads (keep the library)",
-                            fontFamily = bodyFontAt(if (streamOnly) 400 else 200),
+                            fontFamily = NothingFont,
                             fontWeight = FontWeight(if (streamOnly) 400 else 200),
                             color = Color.White
                         )
@@ -923,7 +944,7 @@ private fun GeneralPage(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(AppShapes.Medium)
                             .background(if (isDarkMode) Color(0xFF2A2A2A) else Color(0xFFE0E0E0))
                             .clickable {
                                 if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
@@ -935,7 +956,7 @@ private fun GeneralPage(
                     ) {
                         Text(
                             "Stop downloading more",
-                            fontFamily = BodyFont,
+                            fontFamily = NothingFont,
                             fontWeight = FontWeight(if (streamOnly) 400 else 200),
                             color = textColor
                         )
@@ -944,7 +965,7 @@ private fun GeneralPage(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(AppShapes.Medium)
                             .clickable {
                                 if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                                 showStreamOnlyChoice = false
@@ -952,7 +973,7 @@ private fun GeneralPage(
                             .padding(horizontal = 20.dp, vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("Cancel", fontFamily = BodyFont, color = Color.Gray)
+                        Text("Cancel", fontFamily = NothingFont, color = Color.Gray)
                     }
                 }
             }
@@ -1058,6 +1079,8 @@ private fun GeneralPage(
                     )
                     Text(
                         text = "Apply the set tempo/pitch to all songs",
+                        fontFamily = bodyFontAt(settingWeight),
+                        fontWeight = FontWeight(settingWeight),
                         fontSize = 12.sp,
                         color = textColor.copy(alpha = 0.6f)
                     )
@@ -1102,6 +1125,8 @@ private fun GeneralPage(
                     )
                     Text(
                         text = "Show option to share Youtube links on share alongside Audiobasics link",
+                        fontFamily = bodyFontAt(settingWeight),
+                        fontWeight = FontWeight(settingWeight),
                         fontSize = 12.sp,
                         color = textColor.copy(alpha = 0.6f)
                     )
@@ -1146,6 +1171,8 @@ private fun GeneralPage(
                     )
                     Text(
                         text = "Turns down songs that are mastered louder, so volume stays even between songs",
+                        fontFamily = bodyFontAt(settingWeight),
+                        fontWeight = FontWeight(settingWeight),
                         fontSize = 12.sp,
                         color = textColor.copy(alpha = 0.6f)
                     )
@@ -1190,6 +1217,8 @@ private fun GeneralPage(
                     )
                     Text(
                         text = "Don't download songs, play everything over the internet",
+                        fontFamily = bodyFontAt(settingWeight),
+                        fontWeight = FontWeight(settingWeight),
                         fontSize = 12.sp,
                         color = textColor.copy(alpha = 0.6f)
                     )
@@ -1238,7 +1267,7 @@ private fun GeneralPage(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(AppShapes.Medium)
                         .background(if (isDarkMode) Color(0xFF2A2A2A) else Color(0xFFE0E0E0)),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
@@ -1252,7 +1281,7 @@ private fun GeneralPage(
                         Row(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(AppShapes.Medium)
                                 .background(if (isSelected) Color.Red else Color.Transparent)
                                 .clickable {
                                     if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
@@ -1362,13 +1391,13 @@ private fun LibraryPage(
                     if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                     showImportWarning = false
                 }) {
-                    Text("Cancel", fontFamily = BodyFont, color = Color.Gray)
+                    Text("Cancel", fontFamily = NothingFont, color = Color.Gray)
                 }
             },
             confirmButton = {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(AppShapes.Medium)
                         .background(Color.Red)
                         .clickable {
                             if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
@@ -1490,7 +1519,7 @@ private fun LibraryPage(
                             trackColor = if (isDarkMode) Color(0xFF333333) else Color(0xFFE0E0E0)
                         )
                         Text(
-                            text = "Starting the download.. do not close the app",
+                            text = "Downloading...",
                             fontFamily = BodyFont,
                             fontSize = 12.sp,
                             color = if (isDarkMode) Color(0xFFAAAAAA) else Color(0xFF666666),

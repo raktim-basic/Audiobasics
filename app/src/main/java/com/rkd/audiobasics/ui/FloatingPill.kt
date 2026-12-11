@@ -87,6 +87,8 @@ import com.rkd.audiobasics.ui.theme.NothingFont
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import com.rkd.audiobasics.utils.HapticUtils
+import com.rkd.audiobasics.ui.theme.AppCorners
+import com.rkd.audiobasics.ui.theme.AppShapes
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 // Floating navigation pill
@@ -118,17 +120,17 @@ private fun pillColor(isDarkMode: Boolean): Color = if (isDarkMode) PillColorDar
  *  - light theme: a standard 8dp drop shadow;
  *  - dark theme: no drop shadow (invisible on dark) but a soft ambient light halo, built from a
  *    few expanding, increasingly transparent rounded-rect layers drawn behind the surface.
- * [cornerRadius] null = fully rounded (a true pill).
+ * [cornerRadius] null = the standard squarish pill radius (AppCorners.Pill).
  */
 fun Modifier.pillSurface(color: Color, cornerRadius: Dp? = null): Modifier {
-    val shape = if (cornerRadius == null) RoundedCornerShape(percent = 50) else RoundedCornerShape(cornerRadius)
+    val shape = if (cornerRadius == null) AppShapes.Pill else RoundedCornerShape(cornerRadius)
     val isDark = color.luminance() < 0.5f
     val lifted = if (isDark) {
         this.drawBehind {
             val glowLayers = 5
             val maxSpread = 10.dp.toPx()
             val peakAlpha = 0.03f
-            val radius = cornerRadius?.toPx() ?: (size.height / 2f)
+            val radius = (cornerRadius ?: AppCorners.Pill).toPx()
             for (i in glowLayers downTo 1) {
                 val t = i / glowLayers.toFloat()
                 val spread = maxSpread * t
@@ -440,7 +442,7 @@ fun BackQueuePill(
     }
 }
 
-/** One button: back, as a round button on the left. */
+/** One button: back, as a circle on the left. */
 @Composable
 fun BackOnlyPill(
     isDarkMode: Boolean,
@@ -452,7 +454,7 @@ fun BackOnlyPill(
     Box(
         modifier = Modifier
             .padding(start = 16.dp, bottom = PillGapAboveMiniPlayer)
-            .pillSurface(pillColor(isDarkMode))
+            .pillSurface(pillColor(isDarkMode), cornerRadius = 28.dp) // half of 56dp: a circle
             .size(56.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -481,7 +483,7 @@ fun QueueNavPill(
         Row(
             modifier = Modifier
                 .morphSource()
-                .clip(RoundedCornerShape(percent = 50))
+                .clip(AppShapes.Pill)
                 .clickable {
                     if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                     onSleepTimer()
@@ -619,7 +621,7 @@ fun ContextNavPill(
                     } else Modifier
                     Row(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(percent = 50))
+                            .clip(AppShapes.Pill)
                             .then(searchHoldModifier)
                             .clickable {
                                 if (searchGuard.fired) {

@@ -129,6 +129,7 @@ import com.rkd.audiobasics.ui.SearchScreen
 import com.rkd.audiobasics.ui.StreamErrorDialog
 import com.rkd.audiobasics.ui.SettingsScreen
 import com.rkd.audiobasics.ui.AppLinksNudgeDialog
+import com.rkd.audiobasics.ui.WallpaperResetPrompt
 import com.rkd.audiobasics.ui.PlayerOnboardingDialog
 import com.rkd.audiobasics.ui.SmartInputsDialog
 import com.rkd.audiobasics.utils.AudiobasicsLinks
@@ -220,6 +221,7 @@ class MainActivity : ComponentActivity() {
         // The saved list positions live in memory, which survives the app being cleared from
         // recents while the player service keeps the process alive. A fresh start (not a
         // rotation) must open Liked and playlists at the top.
+        val freshOpen = savedInstanceState == null
         if (savedInstanceState == null) {
             resetLikedScreenScroll()
             resetAllCustomPlaylistScroll()
@@ -261,9 +263,10 @@ class MainActivity : ComponentActivity() {
                 // One-time nudge toward manually enabling Audiobasics Link handling in
                 // Settings, in case automatic verification didn't take effect.
                 vm.checkAppLinksNudge(this@MainActivity)
-                // Pull the account library once per app start (only if an account is linked);
-                // shows the same indicator as pull-to-refresh.
-                LibraryRefresh.refreshOnLaunch(vm, this@MainActivity)
+                // Pull the account library on a fresh open only (only if an account is linked);
+                // shows the same indicator as pull-to-refresh. Not when returning to an app that
+                // is still running, and not after a rotation or other recreation.
+                if (freshOpen) LibraryRefresh.refreshOnLaunch(vm, this@MainActivity)
                 LibraryUpload.launchNotice(this@MainActivity)
             }
 
@@ -712,6 +715,12 @@ fun AudiobasicsApp(
                 vm.dismissAppLinksNudge()
             }
         )
+    }
+    // Lock screen wallpaper was reset by the system (force stop / crash): announce it (see WallpaperResetDialog.kt)
+    if (!showPlayerOnboarding && !showAppLinksNudge) {
+        val wallpaperContext = LocalContext.current
+        val wallpaperHaptics by vm.hapticsEnabled.collectAsState()
+        WallpaperResetPrompt(isDarkMode, wallpaperHaptics, wallpaperContext)
     }
     // Playback / download failures (see StreamErrorDialog.kt)
     streamErrors?.let { errors ->

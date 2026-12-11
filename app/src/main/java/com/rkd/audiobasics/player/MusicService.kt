@@ -33,6 +33,7 @@ import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.rkd.audiobasics.cache.CacheManager
+import com.rkd.audiobasics.wallpaper.NowPlayingPublisher
 import com.rkd.audiobasics.cache.LoudnessStore
 import java.io.File
 import com.rkd.audiobasics.MainActivity
@@ -53,6 +54,7 @@ import java.util.concurrent.ConcurrentHashMap
 class MusicService : MediaLibraryService() {
 
     private var mediaSession: MediaLibrarySession? = null
+    private var nowPlayingPublisher: NowPlayingPublisher? = null
 
     // A library session (not just a plain session) is what lets Android's media resumption ask
     // "what was playing last?" and show that song in the quick-settings media player after the
@@ -440,6 +442,9 @@ class MusicService : MediaLibraryService() {
             }
         })
 
+        // Lock screen wallpaper: publishes the current track, cover and play state.
+        nowPlayingPublisher = NowPlayingPublisher(this, player, serviceScope).also { it.start() }
+
         val intent = Intent(this, MainActivity::class.java)
         val pendingIntent = PendingIntent.getActivity(
             this, 0, intent,
@@ -540,6 +545,8 @@ class MusicService : MediaLibraryService() {
         saveHandler.removeCallbacks(saveNowTask)
         saveSession()
         lastSession?.flush()
+        nowPlayingPublisher?.stop()
+        nowPlayingPublisher = null
         mediaSession?.run {
             player.release()
             release()

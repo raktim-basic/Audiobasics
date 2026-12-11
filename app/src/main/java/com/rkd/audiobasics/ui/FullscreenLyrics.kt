@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
@@ -37,6 +36,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rkd.audiobasics.cache.CacheManager
@@ -46,10 +46,12 @@ import com.rkd.audiobasics.lyrics.LyricsRepository
 import com.rkd.audiobasics.lyrics.LyricsResult
 import com.rkd.audiobasics.ui.theme.BodyFont
 import com.rkd.audiobasics.ui.theme.NothingFont
+import com.rkd.audiobasics.ui.theme.LocalImmersiveText
 import com.rkd.audiobasics.ui.theme.animatedBodyWeight
 import com.rkd.audiobasics.ui.theme.bodyFontAt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import com.rkd.audiobasics.ui.theme.AppShapes
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 // Lyrics inside the fullscreen player. Same lookup, cache, real-time/static modes and typography
@@ -171,8 +173,11 @@ fun FullscreenLyricsArea(
             if (target != null) {
                 val viewportH = (info.viewportEndOffset - info.viewportStartOffset).toFloat()
                 val desiredTop = viewportH * 0.33f - target.size / 2f
+                // Item offsets don't include the content padding, so measure from the viewport's
+                // own start (which is minus the padding) to get the line's real place on screen.
+                val lineTop = (target.offset - info.viewportStartOffset).toFloat()
                 syncedState.animateScrollBy(
-                    value = target.offset - desiredTop,
+                    value = lineTop - desiredTop,
                     animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing)
                 )
             } else {
@@ -242,22 +247,32 @@ fun FullscreenLyricsArea(
                     val widthPx = with(LocalDensity.current) { maxWidth.toPx() }
                     // Wrapping is decided once, at the heaviest weight and the grown size, so a
                     // line never jumps from one row to two as it becomes the active one.
-                    val wrapped = remember(syncedLines, widthPx) {
+                    // With Immersive text off nothing grows, so wrap at the one fixed weight and size.
+                    val immersive = LocalImmersiveText.current
+                    val wrapped = remember(syncedLines, widthPx, immersive) {
+                        val wrapWeight = if (immersive) LYRIC_ACTIVE_WEIGHT else LYRIC_STATIC_WEIGHT
+                        val wrapScale = if (immersive) LYRIC_ACTIVE_SCALE else 1f
                         val style = TextStyle(
-                            fontFamily = bodyFontAt(LYRIC_ACTIVE_WEIGHT),
-                            fontWeight = FontWeight(LYRIC_ACTIVE_WEIGHT),
+                            fontFamily = bodyFontAt(wrapWeight),
+                            fontWeight = FontWeight(wrapWeight),
                             fontSize = LYRIC_FONT_SIZE.sp,
                             textAlign = TextAlign.Center
                         )
                         syncedLines.map { line ->
-                            prewrapLyric(line.text, style, textMeasurer, (widthPx / LYRIC_ACTIVE_SCALE).toInt())
+                            prewrapLyric(line.text, style, textMeasurer, (widthPx / wrapScale).toInt())
                         }
                     }
+                    // Half a screen of room above the first line and below the last one, so the
+                    // lyrics begin and end around the middle instead of jammed against an edge.
+                    val edgePad = maxHeight / 2 - 14.dp
                     LazyColumn(
                         state = syncedState,
                         modifier = Modifier.fillMaxSize().nestedScroll(sheetNestedScroll),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
-                        contentPadding = PaddingValues(top = 32.dp, bottom = 112.dp)
+                        contentPadding = PaddingValues(
+                            top = edgePad.coerceAtLeast(32.dp),
+                            bottom = edgePad.coerceAtLeast(112.dp)
+                        )
                     ) {
                         itemsIndexed(syncedLines) { index, _ ->
                             val isCurrent = index == currentLineIndex
@@ -272,7 +287,10 @@ fun FullscreenLyricsArea(
                                 animationSpec = tween(durationMillis = 500, easing = FastOutSlowInEasing),
                                 label = "lyricRowAlpha"
                             )
-                            val weight = (((LYRIC_THIN_WEIGHT + (LYRIC_ACTIVE_WEIGHT - LYRIC_THIN_WEIGHT) * t) + 5f) / 10f).toInt() * 10
+                            // Immersive text off: one fixed weight, no size change, only the colour moves.
+                            val weight = if (immersive) {
+                                (((LYRIC_THIN_WEIGHT + (LYRIC_ACTIVE_WEIGHT - LYRIC_THIN_WEIGHT) * t) + 5f) / 10f).toInt() * 10
+                            } else LYRIC_STATIC_WEIGHT
                             Text(
                                 text = wrapped.getOrElse(index) { " " },
                                 fontFamily = bodyFontAt(weight),
@@ -283,7 +301,7 @@ fun FullscreenLyricsArea(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .graphicsLayer {
-                                        val scale = 1f + (LYRIC_ACTIVE_SCALE - 1f) * t
+                                        val scale = if (immersive) 1f + (LYRIC_ACTIVE_SCALE - 1f) * t else 1f
                                         scaleX = scale
                                         scaleY = scale
                                     }
@@ -359,7 +377,7 @@ fun LyricsPill(
             fontSize = 16.sp,
             color = if (isRealTime) Color.Red else textColor,
             modifier = Modifier
-                .clip(RoundedCornerShape(8.dp))
+                .clip(AppShapes.Medium)
                 .clickable(onClick = onRealTime)
                 .padding(horizontal = 6.dp, vertical = 8.dp)
         )
@@ -370,7 +388,7 @@ fun LyricsPill(
             fontSize = 16.sp,
             color = if (!isRealTime) Color.Red else textColor,
             modifier = Modifier
-                .clip(RoundedCornerShape(8.dp))
+                .clip(AppShapes.Medium)
                 .clickable(onClick = onStatic)
                 .padding(horizontal = 6.dp, vertical = 8.dp)
         )

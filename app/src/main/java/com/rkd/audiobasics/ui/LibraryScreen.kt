@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -52,6 +51,7 @@ import com.rkd.audiobasics.ui.theme.bodyFontAt
 import com.rkd.audiobasics.utils.HapticUtils
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import com.rkd.audiobasics.ui.theme.AppShapes
 
 private fun <T> MutableList<T>.move(fromIndex: Int, toIndex: Int) {
     add(toIndex, removeAt(fromIndex))
@@ -482,7 +482,7 @@ private fun LibraryRow(
     ) {
         if (isDragging) {
             Box(
-                modifier = Modifier.size(52.dp).clip(RoundedCornerShape(8.dp))
+                modifier = Modifier.size(52.dp).clip(AppShapes.Medium)
                     .background(if (isDarkMode) Color(0xFF2A2A2A) else Color(0xFFE0E0E0)),
                 contentAlignment = Alignment.Center
             ) {
@@ -494,12 +494,13 @@ private fun LibraryRow(
                 )
             }
         } else {
+            // No tile behind the emoji/icon: just the emoji, drawn larger, in the same 52dp slot
+            // so the label stays where it was.
             Box(
-                modifier = Modifier.size(52.dp).clip(RoundedCornerShape(8.dp))
-                    .background(if (isDarkMode) Color(0xFF2A2A2A) else Color(0xFFE0E0E0)),
+                modifier = Modifier.size(52.dp),
                 contentAlignment = Alignment.Center
             ) {
-                if (emoji != null) Text(text = emoji, fontSize = 28.sp)
+                if (emoji != null) Text(text = emoji, fontSize = 40.sp)
                 else icon?.invoke()
             }
         }

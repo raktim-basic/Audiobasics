@@ -4,8 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import android.text.InputType
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
@@ -26,6 +24,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.rkd.audiobasics.ui.theme.NothingFont
 import com.rkd.audiobasics.ui.theme.BodyFont
 import com.rkd.audiobasics.utils.HapticUtils
+import com.rkd.audiobasics.ui.theme.AppShapes
+import androidx.compose.foundation.shape.CircleShape
 
 // Emojis already used elsewhere in the app to represent Liked Songs' download state —
 // reserved so playlists can't be confused with that UI.
@@ -205,7 +205,7 @@ fun CreatePlaylistDialog(
                     errorBorderColor = Color.Red,
                     errorCursorColor = Color.Red
                 ),
-                shape = RoundedCornerShape(12.dp)
+                shape = AppShapes.Large
             )
 
             if (isDuplicate) {
@@ -233,10 +233,10 @@ fun CreatePlaylistDialog(
                         close()
                     }
                 ) {
-                    Text("Cancel", fontFamily = BodyFont, color = textColor)
+                    Text("Cancel", fontFamily = NothingFont, color = textColor)
                 }
                 Spacer(Modifier.width(8.dp))
-                Button(
+                TextButton(
                     onClick = {
                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                         if (name.isNotBlank() && !isDuplicate && !saving) {
@@ -251,21 +251,22 @@ fun CreatePlaylistDialog(
                             }
                         }
                     },
-                    enabled = name.isNotBlank() && !isDuplicate && !saving,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.Red,
-                        disabledContainerColor = if (saving) Color.Red.copy(alpha = 0.6f) else Color.Red.copy(alpha = 0.3f)
-                    ),
-                    shape = RoundedCornerShape(12.dp)
+                    enabled = name.isNotBlank() && !isDuplicate && !saving
                 ) {
                     if (saving) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(18.dp),
                             strokeWidth = 2.dp,
-                            color = Color.White
+                            color = Color.Red
                         )
                     } else {
-                        Text(confirmLabel, fontFamily = BodyFont, color = Color.White, fontWeight = FontWeight.Bold)
+                        val canSave = name.isNotBlank() && !isDuplicate
+                        Text(
+                            confirmLabel,
+                            fontFamily = NothingFont,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.Red.copy(alpha = if (canSave) 1f else 0.3f)
+                        )
                     }
                 }
             }

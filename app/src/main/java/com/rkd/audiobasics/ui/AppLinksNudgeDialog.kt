@@ -79,7 +79,7 @@ fun AppLinksNudgeDialog(
                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                         onEnable()
                     }) {
-                        Text("Enable", fontFamily = BodyFont, fontWeight = FontWeight.Bold, color = Color.Red)
+                        Text("Enable", fontFamily = NothingFont, fontWeight = FontWeight.Bold, color = Color.Red)
                     }
                 }
             }

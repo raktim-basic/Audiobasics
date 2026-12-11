@@ -258,16 +258,16 @@ internal fun AccountPage(
                             showLogoutConfirm = false
                             LibraryFlow.logout(store, clearLocal = false)
                         }) {
-                            Text("Keep library on this device", fontFamily = BodyFont, color = textColor)
+                            Text("Keep library on this device", fontFamily = NothingFont, color = textColor)
                         }
                         TextButton(onClick = {
                             showLogoutConfirm = false
                             LibraryFlow.logout(store, clearLocal = true)
                         }) {
-                            Text("Clear library from this device", fontFamily = BodyFont, color = Color(0xFFE57373))
+                            Text("Clear library from this device", fontFamily = NothingFont, color = Color(0xFFE57373))
                         }
                         TextButton(onClick = { showLogoutConfirm = false }) {
-                            Text("Cancel", fontFamily = BodyFont, color = subTextColor)
+                            Text("Cancel", fontFamily = NothingFont, color = subTextColor)
                         }
                     }
                 },
@@ -296,12 +296,12 @@ internal fun AccountPage(
                         if (uploadUnfinished) LibraryUpload.discard()
                         scope.launch { AccountManager.logout() }
                     }) {
-                        Text("Log out", fontFamily = BodyFont, color = Color(0xFFE57373))
+                        Text("Log out", fontFamily = NothingFont, color = Color(0xFFE57373))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { showLogoutConfirm = false }) {
-                        Text("Cancel", fontFamily = BodyFont, color = textColor)
+                        Text("Cancel", fontFamily = NothingFont, color = textColor)
                     }
                 }
             )

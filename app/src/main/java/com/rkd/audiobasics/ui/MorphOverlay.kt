@@ -57,6 +57,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.*
 import android.os.SystemClock
+import com.rkd.audiobasics.ui.theme.AppCorners
 import kotlinx.coroutines.launch
 import kotlin.math.max
 import kotlin.math.min
@@ -601,7 +602,7 @@ private fun MorphContainer(entry: MorphEntry, state: MorphOverlayState) {
     // In dark mode, only anchored menus get the explicit outline. Centered dialogs stay clean.
     val isDarkMenu = isDarkTheme && isAnchored
     val scrimAlpha = if (isAnchored) 0f else 0.5f
-    val cornerRadius = if (isAnchored) 12.dp else 16.dp
+    val cornerRadius = if (isAnchored) AppCorners.Large else AppCorners.XLarge
     val elevation = if (isDarkMenu) 0.dp else 8.dp
 
     val requestClose = remember(entry) { { state.requestClose(entry) } }

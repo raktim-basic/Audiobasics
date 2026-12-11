@@ -3,7 +3,6 @@ package com.rkd.audiobasics.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -23,6 +22,7 @@ import com.rkd.audiobasics.ui.theme.NothingFont
 import com.rkd.audiobasics.ui.theme.animatedBodyWeight
 import com.rkd.audiobasics.ui.theme.bodyFontAt
 import com.rkd.audiobasics.utils.HapticUtils
+import com.rkd.audiobasics.ui.theme.AppShapes
 
 /**
  * One-time first-launch popup (see MusicViewModel.showPlayerOnboarding) asking which player design
@@ -79,7 +79,7 @@ fun PlayerOnboardingDialog(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(AppShapes.Medium)
                         .background(if (isDarkMode) Color(0xFF2A2A2A) else Color(0xFFE0E0E0)),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
@@ -88,7 +88,7 @@ fun PlayerOnboardingDialog(
                         Row(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(AppShapes.Medium)
                                 .background(if (isSelected) Color.Red else Color.Transparent)
                                 .clickable {
                                     if (!isSelected && hapticsEnabled) HapticUtils.performSubtleHaptic(context)
@@ -117,7 +117,7 @@ fun PlayerOnboardingDialog(
                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                         onConfirm(selected)
                     }) {
-                        Text("Continue", fontFamily = BodyFont, fontWeight = FontWeight.Bold, color = Color.Red)
+                        Text("Continue", fontFamily = NothingFont, fontWeight = FontWeight.Bold, color = Color.Red)
                     }
                 }
             }

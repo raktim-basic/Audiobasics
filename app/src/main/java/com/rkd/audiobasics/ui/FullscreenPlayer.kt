@@ -20,15 +20,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.DraggableState
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SpeakerGroup
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -70,6 +71,8 @@ import com.rkd.audiobasics.utils.HapticUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import com.rkd.audiobasics.ui.theme.AppCorners
+import com.rkd.audiobasics.ui.theme.AppShapes
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 // Fullscreen player (Settings > Appearance > Player design > Fullscreen)
@@ -276,6 +279,10 @@ fun FullscreenPlayerSheet(
             if (!hasSong && !state.isCollapsed) state.snapTo(state.collapsedBound)
         }
 
+        // While the lyrics are open the sheet can't be swiped away (the lyrics need the vertical
+        // drags for scrolling); back or the pill's back arrow leaves the lyrics first.
+        var lyricsOpen by remember { mutableStateOf(false) }
+
         Box(
             modifier = Modifier
                 .offset {
@@ -286,8 +293,8 @@ fun FullscreenPlayerSheet(
                         (1f - state.progress.coerceIn(0f, 1f))).roundToInt()
                     IntOffset(x = 0, y = y - lift)
                 }
-                .pointerInput(state, hasSong) {
-                    if (!hasSong) return@pointerInput
+                .pointerInput(state, hasSong, lyricsOpen) {
+                    if (!hasSong || lyricsOpen) return@pointerInput
                     val velocityTracker = VelocityTracker()
                     detectVerticalDragGestures(
                         onVerticalDrag = { change, dragAmount ->
@@ -309,13 +316,18 @@ fun FullscreenPlayerSheet(
         ) {
             if (!state.isCollapsed && hasSong) {
                 BackHandler(onBack = state::collapseSoft)
-                val sheetNestedScroll = remember(state) { state.preUpPostDownNestedScrollConnection }
+                val sheetNestedScroll = remember(state, lyricsOpen) {
+                    // Lyrics open: hand nothing to the sheet, so a downward overscroll at the top of
+                    // the lyrics doesn't drag the player closed.
+                    if (lyricsOpen) object : NestedScrollConnection {} else state.preUpPostDownNestedScrollConnection
+                }
                 FullscreenPlayerContent(
                     vm = vm,
                     isDarkMode = isDarkMode,
                     sheetNestedScroll = sheetNestedScroll,
                     onCollapse = state::collapseSoft,
-                    onNavigateQueue = onNavigateQueue
+                    onNavigateQueue = onNavigateQueue,
+                    onLyricsModeChange = { lyricsOpen = it }
                 )
             }
 
@@ -366,7 +378,8 @@ private fun FullscreenPlayerContent(
     isDarkMode: Boolean,
     sheetNestedScroll: NestedScrollConnection,
     onCollapse: () -> Unit,
-    onNavigateQueue: () -> Unit
+    onNavigateQueue: () -> Unit,
+    onLyricsModeChange: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
     val hapticsEnabled by vm.hapticsEnabled.collectAsState()
@@ -412,11 +425,12 @@ private fun FullscreenPlayerContent(
 
     // Back closes the lyrics first, then (via the sheet's own handler) the player.
     BackHandler(enabled = lyricsMode) { lyricsMode = false }
-
-    // The three dots turn red while a sleep timer or a tempo/pitch change is active, replacing
-    // the little indicator icons the top bar used to carry.
-    val featureActive = sleepTimerMode != MusicViewModel.SLEEP_TIMER_OFF ||
-        tempoPitchSpeed != 1.0f || tempoPitchPitch != 0
+    // Tell the sheet whether lyrics are open (it blocks swipe-down-to-close then); also reset when
+    // this content leaves, so a closed player never leaves the sheet locked.
+    DisposableEffect(lyricsMode) {
+        onLyricsModeChange(lyricsMode)
+        onDispose { onLyricsModeChange(false) }
+    }
 
     // Same composition as ViMusic's player: a fixed top margin, then the artwork (weight 1.25)
     // above the controls block (weight 1) whose spacers share the leftover height. The gap
@@ -426,10 +440,48 @@ private fun FullscreenPlayerContent(
         modifier = Modifier
             .fillMaxSize()
             .background(bgColor)
-            .windowInsetsPadding(WindowInsets.systemBars)
-            .padding(top = 54.dp),
+            .windowInsetsPadding(WindowInsets.systemBars),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        // ── Active-feature icons: the top margin above the artwork (same 54dp it always was). ──
+        // Shown only while a sleep timer and/or a tempo & pitch change is running. Each opens its
+        // own dialog, growing out of the icon. They fade away with the artwork in lyrics mode.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(54.dp)
+                .graphicsLayer { alpha = 1f - lyricsProgress.value },
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (sleepTimerMode != MusicViewModel.SLEEP_TIMER_OFF) {
+                val sleepAnchor = rememberMorphAnchor()
+                IconButton(
+                    onClick = {
+                        if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
+                        showSleepDialog = true
+                    },
+                    enabled = !lyricsMode,
+                    modifier = Modifier.morphAnchor(sleepAnchor)
+                ) {
+                    Icon(Icons.Default.Bedtime, contentDescription = "Sleep timer active", tint = Color.Red, modifier = Modifier.size(24.dp))
+                }
+            }
+            if (tempoPitchSpeed != 1.0f || tempoPitchPitch != 0) {
+                val tempoAnchor = rememberMorphAnchor()
+                IconButton(
+                    onClick = {
+                        if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
+                        showTempoPitchDialog = true
+                    },
+                    enabled = !lyricsMode,
+                    modifier = Modifier.morphAnchor(tempoAnchor)
+                ) {
+                    Icon(Icons.Default.Speed, contentDescription = "Tempo and pitch active", tint = Color.Red, modifier = Modifier.size(24.dp))
+                }
+            }
+        }
+
         // ── Artwork: square, shrinks on short screens ───────────────────────────────────
         // The stage lays out the artwork (or lyrics) above the controls block exactly like the
         // old 1.25 : 1 weights, but in lyrics mode it grows by LyricsShift and moves the whole
@@ -461,8 +513,8 @@ private fun FullscreenPlayerContent(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .size(side)
-                        .shadow(10.dp, RoundedCornerShape(6.dp))
-                        .clip(RoundedCornerShape(6.dp))
+                        .shadow(10.dp, AppShapes.Small)
+                        .clip(AppShapes.Small)
                 )
             }
         }
@@ -515,7 +567,7 @@ private fun FullscreenPlayerContent(
             if (song?.isExplicit == true) {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(3.dp))
+                        .clip(AppShapes.Tiny)
                         .background(if (isDarkMode) Color(0xFF444444) else Color(0xFFC4C4C4))
                         .padding(horizontal = 5.dp, vertical = 1.dp),
                     contentAlignment = Alignment.Center
@@ -602,7 +654,7 @@ private fun FullscreenPlayerContent(
                 modifier = Modifier
                     .weight(1f)
                     .height(58.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(AppShapes.Medium)
                     .clickable {
                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                         vm.skipToPrevious()
@@ -621,7 +673,7 @@ private fun FullscreenPlayerContent(
                 modifier = Modifier
                     .width(168.dp)
                     .height(58.dp)
-                    .pillSurface(pillBg, 8.dp)
+                    .pillSurface(pillBg, AppCorners.Medium)
                     .clickable {
                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                         vm.togglePlayPause()
@@ -654,7 +706,7 @@ private fun FullscreenPlayerContent(
                 modifier = Modifier
                     .weight(1f)
                     .height(58.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(AppShapes.Medium)
                     .clickable {
                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                         vm.skipToNext()
@@ -768,7 +820,7 @@ private fun FullscreenPlayerContent(
                 context = context,
                 hapticsEnabled = hapticsEnabled,
                 song = song,
-                iconTint = if (featureActive) Color.Red else fg,
+                iconTint = fg,
                 onDismiss = onCollapse,
                 onNavigateQueue = onNavigateQueue,
                 onShowShareChoice = { showShareChoice = true },
@@ -825,19 +877,12 @@ private fun FullscreenPlayerContent(
         )
     }
     if (showSleepDialog) {
-        SleepTimerDialog(
+        SleepTimerFlow(
+            vm = vm,
             isDarkMode = isDarkMode,
             hapticsEnabled = hapticsEnabled,
             context = context,
-            onDismiss = { showSleepDialog = false },
-            onEndOfSong = {
-                showSleepDialog = false
-                vm.startEndOfSongSleepTimer()
-            },
-            onCustom = { minutes ->
-                showSleepDialog = false
-                vm.startCustomSleepTimer(minutes)
-            }
+            onDismiss = { showSleepDialog = false }
         )
     }
     if (showTempoPitchDialog) {

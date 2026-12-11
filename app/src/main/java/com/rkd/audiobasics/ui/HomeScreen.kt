@@ -7,7 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.MusicNote
@@ -35,6 +34,7 @@ import com.rkd.audiobasics.ui.theme.BodyFont
 import com.rkd.audiobasics.utils.HapticUtils
 import com.rkd.audiobasics.utils.MigrationMessageProvider
 import com.rkd.audiobasics.utils.NightOwl
+import com.rkd.audiobasics.ui.theme.AppShapes
 
 @Composable
 fun rememberScrollProgress(listState: LazyListState, totalItems: Int): Float {
@@ -190,7 +190,7 @@ fun HomeScreen(
                         textDecoration = TextDecoration.Underline,
                         textAlign = TextAlign.Center,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
+                            .clip(AppShapes.Small)
                             .clickable {
                                 if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                                 onNavigateLogin()
@@ -207,7 +207,7 @@ fun HomeScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp, vertical = 6.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(AppShapes.Large)
                     .background(cardBg)
                     .clickable {
                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
@@ -256,7 +256,7 @@ fun HomeScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp, vertical = 6.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(AppShapes.Large)
                     .background(Color(0xFFFF0000))
                     .clickable {
                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)

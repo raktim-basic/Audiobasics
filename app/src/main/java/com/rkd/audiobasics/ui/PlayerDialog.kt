@@ -10,7 +10,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
@@ -31,6 +30,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.alpha
@@ -56,6 +56,7 @@ import com.rkd.audiobasics.utils.AudiobasicsLinks
 import com.rkd.audiobasics.utils.EasterEggUtils
 import com.rkd.audiobasics.utils.HapticUtils
 import kotlinx.coroutines.launch
+import com.rkd.audiobasics.ui.theme.AppShapes
 
 /**
  * The three faces of the player's flip card. Player is "home": Lyrics and Info each flip back
@@ -271,7 +272,7 @@ fun PlayerDialog(
                         rotationY = rotationValue
                         cameraDistance = 12f * density
                     }
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(AppShapes.XLarge)
                     .background(bgColor)
                     // The card itself must not pass taps through to the scrim behind it (which
                     // closes the whole dialog) — without this, tapping anywhere on the card that
@@ -546,19 +547,12 @@ fun PlayerDialog(
         // ── Sleep timer dialog ─────────────────────────────────────────────────
         // Controlled directly from here — no need to navigate to the queue screen.
         if (showSleepDialog) {
-            SleepTimerDialog(
+            SleepTimerFlow(
+                vm = vm,
                 isDarkMode = isDarkMode,
                 hapticsEnabled = hapticsEnabled,
                 context = context,
-                onDismiss = { showSleepDialog = false },
-                onEndOfSong = {
-                    showSleepDialog = false
-                    vm.startEndOfSongSleepTimer()
-                },
-                onCustom = { minutes ->
-                    showSleepDialog = false
-                    vm.startCustomSleepTimer(minutes)
-                }
+                onDismiss = { showSleepDialog = false }
             )
         }
 
@@ -612,10 +606,6 @@ private fun PlayerFrontContent(
     onShowSleepDialog: () -> Unit,
     onShowTempoPitchDialog: () -> Unit
 ) {
-    val openOverflowMenu = rememberOverflowMenuOpener(
-        vm, context, hapticsEnabled, song,
-        onDismiss, onNavigateQueue, onShowShareChoice, onShowSleepDialog, onShowTempoPitchDialog
-    )
     Column {
         // ── Top bar ─────────────────────────────────────────
         Row(
@@ -627,14 +617,15 @@ private fun PlayerFrontContent(
         ) {
             // Active-feature indicators — shown only while sleep timer and/or tempo & pitch
             // are active, so there's a glanceable way to see (and get back to) either one
-            // without opening the ⋮ menu first. Tapping one opens that same menu.
+            // without opening the ⋮ menu first. Tapping one opens its own dialog directly,
+            // growing out of the icon.
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (sleepTimerMode != MusicViewModel.SLEEP_TIMER_OFF) {
                     val sleepAnchor = rememberMorphAnchor()
                     IconButton(
                         onClick = {
                             if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
-                            openOverflowMenu(sleepAnchor.bounds())
+                            onShowSleepDialog()
                         },
                         modifier = Modifier.morphAnchor(sleepAnchor)
                     ) {
@@ -646,7 +637,7 @@ private fun PlayerFrontContent(
                     IconButton(
                         onClick = {
                             if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
-                            openOverflowMenu(tempoAnchor.bounds())
+                            onShowTempoPitchDialog()
                         },
                         modifier = Modifier.morphAnchor(tempoAnchor)
                     ) {
@@ -697,7 +688,7 @@ private fun PlayerFrontContent(
                 contentDescription = null,
                 modifier = Modifier
                     .size(110.dp)
-                    .clip(RoundedCornerShape(8.dp)),
+                    .clip(AppShapes.Medium),
                 contentScale = ContentScale.Crop
             )
             Spacer(Modifier.width(16.dp))
@@ -718,7 +709,7 @@ private fun PlayerFrontContent(
                         val explicitTextColor = if (isDarkMode) Color(0xFFCCCCCC) else Color(0xFF555555)
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(3.dp))
+                                .clip(AppShapes.Tiny)
                                 .background(explicitBgColor)
                                 .padding(horizontal = 5.dp, vertical = 1.dp),
                             contentAlignment = Alignment.Center
@@ -815,7 +806,7 @@ private fun PlayerFrontContent(
                 modifier = Modifier
                     .weight(1f)
                     .height(58.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(AppShapes.Medium)
                     .clickable {
                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                         vm.skipToPrevious()
@@ -834,7 +825,7 @@ private fun PlayerFrontContent(
                 modifier = Modifier
                     .width(168.dp)
                     .height(58.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(AppShapes.Medium)
                     .background(surfaceColor)
                     .clickable {
                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
@@ -870,7 +861,7 @@ private fun PlayerFrontContent(
                 modifier = Modifier
                     .weight(1f)
                     .height(58.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(AppShapes.Medium)
                     .clickable {
                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                         vm.skipToNext()
@@ -970,6 +961,7 @@ internal fun rememberOverflowMenuOpener(
                     text = "Share",
                     leadingIcon = Icons.Default.Share,
                     onClick = {
+                        if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                         close()
                         song?.let { s ->
                             if (AudiobasicsLinks.isYoutubeShareOptionEnabled(context)) {
@@ -1006,9 +998,9 @@ internal fun rememberOverflowMenuOpener(
                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                         if (song == null) {
                             Toast.makeText(context, "Nothing is playing", Toast.LENGTH_SHORT).show()
-                        } else if (sleepTimerMode != MusicViewModel.SLEEP_TIMER_OFF) {
-                            vm.cancelSleepTimer()
                         } else {
+                            // Running or not, the sleep dialog decides what to show
+                            // (countdown with Stop/Edit, or the picker).
                             onShowSleepDialog()
                         }
                     }
@@ -1126,10 +1118,6 @@ private fun PlayerFrontContentV2(
         label = "playerV2ScrimAlpha"
     )
 
-    val openOverflowMenu = rememberOverflowMenuOpener(
-        vm, context, hapticsEnabled, song,
-        onDismiss, onNavigateQueue, onShowShareChoice, onShowSleepDialog, onShowTempoPitchDialog
-    )
 
     // Play/pause buttons (both the normal-mode pill and the immersive corner button) follow
     // the app theme rather than being hardcoded white — same colors the classic player's own
@@ -1218,7 +1206,7 @@ private fun PlayerFrontContentV2(
                             IconButton(
                                 onClick = {
                                     if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
-                                    openOverflowMenu(sleepAnchor.bounds())
+                                    onShowSleepDialog()
                                 },
                                 modifier = Modifier.morphAnchor(sleepAnchor)
                             ) {
@@ -1230,7 +1218,7 @@ private fun PlayerFrontContentV2(
                             IconButton(
                                 onClick = {
                                     if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
-                                    openOverflowMenu(tempoAnchor.bounds())
+                                    onShowTempoPitchDialog()
                                 },
                                 modifier = Modifier.morphAnchor(tempoAnchor)
                             ) {
@@ -1298,7 +1286,7 @@ private fun PlayerFrontContentV2(
                         if (song?.isExplicit == true) {
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(3.dp))
+                                    .clip(AppShapes.Tiny)
                                     .background(Color.White.copy(alpha = 0.25f))
                                     .padding(horizontal = 5.dp, vertical = 1.dp),
                                 contentAlignment = Alignment.Center
@@ -1389,7 +1377,7 @@ private fun PlayerFrontContentV2(
                         modifier = Modifier
                             .weight(1f)
                             .height(58.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(AppShapes.Medium)
                             .clickable {
                                 if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                                 vm.skipToPrevious()
@@ -1408,7 +1396,7 @@ private fun PlayerFrontContentV2(
                         modifier = Modifier
                             .width(168.dp)
                             .height(58.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(AppShapes.Medium)
                             .background(buttonBg)
                             .clickable {
                                 if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
@@ -1444,7 +1432,7 @@ private fun PlayerFrontContentV2(
                         modifier = Modifier
                             .weight(1f)
                             .height(58.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(AppShapes.Medium)
                             .clickable {
                                 if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                                 vm.skipToNext()
@@ -1520,7 +1508,7 @@ private fun PlayerFrontContentV2(
                 modifier = Modifier
                     .padding(14.dp)
                     .size(44.dp)
-                    .clip(RoundedCornerShape(50))
+                    .clip(CircleShape)
                     .background(buttonBg)
                     .clickable {
                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
@@ -1626,7 +1614,7 @@ fun DashedProgressBar(
                 modifier = Modifier
                     .weight(1f)
                     .height(3.dp)
-                    .clip(RoundedCornerShape(2.dp))
+                    .clip(AppShapes.Tiny)
                     .background(
                         if (index < displayFilled) Color(0xFFFF0000) else unfilledColor
                     )

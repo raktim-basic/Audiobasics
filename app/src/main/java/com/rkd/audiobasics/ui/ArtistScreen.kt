@@ -23,8 +23,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -67,6 +65,7 @@ import com.rkd.audiobasics.ui.theme.BodyFont
 import com.rkd.audiobasics.ui.theme.bodyFontAt
 import com.rkd.audiobasics.ui.theme.animatedBodyWeight
 import com.rkd.audiobasics.utils.HapticUtils
+import com.rkd.audiobasics.ui.theme.AppShapes
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -498,7 +497,7 @@ fun AlbumRowItem(
         AsyncImage(
             model = album.thumbnail,
             contentDescription = null,
-            modifier = Modifier.size(60.dp).clip(RoundedCornerShape(6.dp)),
+            modifier = Modifier.size(60.dp).clip(AppShapes.Small),
             contentScale = ContentScale.Crop
         )
         Spacer(Modifier.width(14.dp))

@@ -140,7 +140,7 @@ fun MorphConfirmDialog(
                     onDismiss()
                 }
             ) {
-                Text(cancelLabel, fontFamily = BodyFont, fontWeight = FontWeight.Bold, color = Color.Red)
+                Text(cancelLabel, fontFamily = NothingFont, fontWeight = FontWeight.Bold, color = Color.Red)
             }
         },
         confirmButton = {

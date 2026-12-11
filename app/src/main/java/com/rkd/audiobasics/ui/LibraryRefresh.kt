@@ -42,7 +42,6 @@ object LibraryRefresh {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val running = AtomicBoolean(false)
-    private val launchRefreshDone = AtomicBoolean(false)
 
     private val _refreshing = MutableStateFlow(false)
 
@@ -52,9 +51,12 @@ object LibraryRefresh {
     /** The pull-down gesture. */
     fun pull(vm: MusicViewModel, context: Context) = start(vm, context, automatic = false)
 
-    /** Once per app start. Does nothing (no indicator either) unless a linked account is signed in. */
+    /**
+     * On a fresh open of the app (a newly created activity; the caller decides that, not this
+     * process: the player and wallpaper services keep the process alive for days).
+     * Does nothing (no indicator either) unless a linked account is signed in.
+     */
     fun refreshOnLaunch(vm: MusicViewModel, context: Context) {
-        if (!launchRefreshDone.compareAndSet(false, true)) return
         val st = AccountManager.state.value
         if (st !is AccountState.LoggedIn || !st.libraryLinked) return
         Timber.tag(TAG).i("Launch refresh starting")
