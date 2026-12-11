@@ -506,7 +506,7 @@ private fun SettingsMainPage(
                                 if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                                 context.startActivity(
                                     Intent(Intent.ACTION_VIEW,
-                                        Uri.parse("https://discord.gg/FaW4jUU5Z"))
+                                        Uri.parse("https://discord.gg/YRHV7SNAeQ"))
                                 )
                             }
                         )
@@ -1519,7 +1519,7 @@ private fun LibraryPage(
                             trackColor = if (isDarkMode) Color(0xFF333333) else Color(0xFFE0E0E0)
                         )
                         Text(
-                            text = "Starting the download.. do not close the app",
+                            text = "Downloading...",
                             fontFamily = BodyFont,
                             fontSize = 12.sp,
                             color = if (isDarkMode) Color(0xFFAAAAAA) else Color(0xFF666666),
