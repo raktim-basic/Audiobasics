@@ -173,8 +173,11 @@ fun FullscreenLyricsArea(
             if (target != null) {
                 val viewportH = (info.viewportEndOffset - info.viewportStartOffset).toFloat()
                 val desiredTop = viewportH * 0.33f - target.size / 2f
+                // Item offsets don't include the content padding, so measure from the viewport's
+                // own start (which is minus the padding) to get the line's real place on screen.
+                val lineTop = (target.offset - info.viewportStartOffset).toFloat()
                 syncedState.animateScrollBy(
-                    value = target.offset - desiredTop,
+                    value = lineTop - desiredTop,
                     animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing)
                 )
             } else {
