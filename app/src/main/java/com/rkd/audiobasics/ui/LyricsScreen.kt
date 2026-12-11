@@ -4,6 +4,9 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
@@ -138,22 +141,7 @@ fun LyricsCardContent(
     // snapping. A new line cancels the previous glide and carries on from where it is, so it stays smooth.
     LaunchedEffect(currentLineIndex) {
         if (isRealTime && currentLineIndex >= 0) {
-            val info = listState.layoutInfo
-            val target = info.visibleItemsInfo.firstOrNull { it.index == currentLineIndex }
-            if (target != null) {
-                val viewportH = (info.viewportEndOffset - info.viewportStartOffset).toFloat()
-                val desiredTop = viewportH * 0.33f - target.size / 2f
-                // Item offsets don't include the content padding, so measure from the viewport's
-                // own start (which is minus the padding) to get the line's real place on screen.
-                val lineTop = (target.offset - info.viewportStartOffset).toFloat()
-                listState.animateScrollBy(
-                    value = lineTop - desiredTop,
-                    animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing)
-                )
-            } else {
-                // Far away (first open, or a seek): jump close first.
-                listState.animateScrollToItem((currentLineIndex - 2).coerceAtLeast(0))
-            }
+            listState.glideToLine(currentLineIndex)
         }
     }
 
@@ -388,4 +376,33 @@ internal fun prewrapLyric(text: String, style: TextStyle, measurer: TextMeasurer
         start = end
     }
     return sb.toString()
+}
+
+/**
+ * Puts line [index] at about a third of the way down the lyrics area (the list's own viewport, not
+ * the phone screen). If the line is already laid out it glides there; if it is far away (first open
+ * mid-song, or a seek) it jumps close and corrects instantly in the same pass, without waiting for a
+ * frame, so the line is never drawn at the top edge (inside the fade) or in the middle on the way.
+ */
+internal suspend fun LazyListState.glideToLine(index: Int) {
+    var instant = false
+    var target = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
+    if (target == null) {
+        scrollToItem(index)
+        target = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
+        if (target == null) {
+            withFrameNanos { }
+            target = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index } ?: return
+        }
+        instant = true
+    }
+    val info = layoutInfo
+    // The list's full height is the lyrics area; the line sits 1/3 of the way down it.
+    val viewportH = info.viewportSize.height.toFloat()
+    val desiredTop = viewportH * 0.33f - target.size / 2f
+    // Item offsets don't include the content padding, so add it back (viewportStartOffset = -padding).
+    val lineTop = (target.offset - info.viewportStartOffset).toFloat()
+    val delta = lineTop - desiredTop
+    if (instant) scrollBy(delta)
+    else animateScrollBy(delta, tween(durationMillis = 300, easing = FastOutSlowInEasing))
 }
