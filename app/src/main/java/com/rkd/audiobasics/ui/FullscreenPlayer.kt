@@ -24,10 +24,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SpeakerGroup
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -414,11 +416,6 @@ private fun FullscreenPlayerContent(
     // Back closes the lyrics first, then (via the sheet's own handler) the player.
     BackHandler(enabled = lyricsMode) { lyricsMode = false }
 
-    // The three dots turn red while a sleep timer or a tempo/pitch change is active, replacing
-    // the little indicator icons the top bar used to carry.
-    val featureActive = sleepTimerMode != MusicViewModel.SLEEP_TIMER_OFF ||
-        tempoPitchSpeed != 1.0f || tempoPitchPitch != 0
-
     // Same composition as ViMusic's player: a fixed top margin, then the artwork (weight 1.25)
     // above the controls block (weight 1) whose spacers share the leftover height. The gap
     // between the playback controls and the bottom row is Audiobasics' own, and the whole
@@ -427,10 +424,48 @@ private fun FullscreenPlayerContent(
         modifier = Modifier
             .fillMaxSize()
             .background(bgColor)
-            .windowInsetsPadding(WindowInsets.systemBars)
-            .padding(top = 54.dp),
+            .windowInsetsPadding(WindowInsets.systemBars),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        // ── Active-feature icons: the top margin above the artwork (same 54dp it always was). ──
+        // Shown only while a sleep timer and/or a tempo & pitch change is running. Each opens its
+        // own dialog, growing out of the icon. They fade away with the artwork in lyrics mode.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(54.dp)
+                .graphicsLayer { alpha = 1f - lyricsProgress.value },
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (sleepTimerMode != MusicViewModel.SLEEP_TIMER_OFF) {
+                val sleepAnchor = rememberMorphAnchor()
+                IconButton(
+                    onClick = {
+                        if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
+                        showSleepDialog = true
+                    },
+                    enabled = !lyricsMode,
+                    modifier = Modifier.morphAnchor(sleepAnchor)
+                ) {
+                    Icon(Icons.Default.Bedtime, contentDescription = "Sleep timer active", tint = Color.Red, modifier = Modifier.size(24.dp))
+                }
+            }
+            if (tempoPitchSpeed != 1.0f || tempoPitchPitch != 0) {
+                val tempoAnchor = rememberMorphAnchor()
+                IconButton(
+                    onClick = {
+                        if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
+                        showTempoPitchDialog = true
+                    },
+                    enabled = !lyricsMode,
+                    modifier = Modifier.morphAnchor(tempoAnchor)
+                ) {
+                    Icon(Icons.Default.Speed, contentDescription = "Tempo and pitch active", tint = Color.Red, modifier = Modifier.size(24.dp))
+                }
+            }
+        }
+
         // ── Artwork: square, shrinks on short screens ───────────────────────────────────
         // The stage lays out the artwork (or lyrics) above the controls block exactly like the
         // old 1.25 : 1 weights, but in lyrics mode it grows by LyricsShift and moves the whole
@@ -769,7 +804,7 @@ private fun FullscreenPlayerContent(
                 context = context,
                 hapticsEnabled = hapticsEnabled,
                 song = song,
-                iconTint = if (featureActive) Color.Red else fg,
+                iconTint = fg,
                 onDismiss = onCollapse,
                 onNavigateQueue = onNavigateQueue,
                 onShowShareChoice = { showShareChoice = true },
@@ -826,19 +861,12 @@ private fun FullscreenPlayerContent(
         )
     }
     if (showSleepDialog) {
-        SleepTimerDialog(
+        SleepTimerFlow(
+            vm = vm,
             isDarkMode = isDarkMode,
             hapticsEnabled = hapticsEnabled,
             context = context,
-            onDismiss = { showSleepDialog = false },
-            onEndOfSong = {
-                showSleepDialog = false
-                vm.startEndOfSongSleepTimer()
-            },
-            onCustom = { minutes ->
-                showSleepDialog = false
-                vm.startCustomSleepTimer(minutes)
-            }
+            onDismiss = { showSleepDialog = false }
         )
     }
     if (showTempoPitchDialog) {

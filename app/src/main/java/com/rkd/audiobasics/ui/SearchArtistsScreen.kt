@@ -15,6 +15,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -147,7 +148,7 @@ fun ArtistRowItem(
             contentDescription = null,
             modifier = Modifier
                 .size(60.dp)
-                .clip(AppShapes.Medium),
+                .clip(CircleShape),
             contentScale = ContentScale.Crop
         )
         Spacer(Modifier.width(16.dp))

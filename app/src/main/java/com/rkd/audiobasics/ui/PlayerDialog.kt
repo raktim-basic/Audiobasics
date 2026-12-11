@@ -546,19 +546,12 @@ fun PlayerDialog(
         // ── Sleep timer dialog ─────────────────────────────────────────────────
         // Controlled directly from here — no need to navigate to the queue screen.
         if (showSleepDialog) {
-            SleepTimerDialog(
+            SleepTimerFlow(
+                vm = vm,
                 isDarkMode = isDarkMode,
                 hapticsEnabled = hapticsEnabled,
                 context = context,
-                onDismiss = { showSleepDialog = false },
-                onEndOfSong = {
-                    showSleepDialog = false
-                    vm.startEndOfSongSleepTimer()
-                },
-                onCustom = { minutes ->
-                    showSleepDialog = false
-                    vm.startCustomSleepTimer(minutes)
-                }
+                onDismiss = { showSleepDialog = false }
             )
         }
 
@@ -612,10 +605,6 @@ private fun PlayerFrontContent(
     onShowSleepDialog: () -> Unit,
     onShowTempoPitchDialog: () -> Unit
 ) {
-    val openOverflowMenu = rememberOverflowMenuOpener(
-        vm, context, hapticsEnabled, song,
-        onDismiss, onNavigateQueue, onShowShareChoice, onShowSleepDialog, onShowTempoPitchDialog
-    )
     Column {
         // ── Top bar ─────────────────────────────────────────
         Row(
@@ -627,14 +616,15 @@ private fun PlayerFrontContent(
         ) {
             // Active-feature indicators — shown only while sleep timer and/or tempo & pitch
             // are active, so there's a glanceable way to see (and get back to) either one
-            // without opening the ⋮ menu first. Tapping one opens that same menu.
+            // without opening the ⋮ menu first. Tapping one opens its own dialog directly,
+            // growing out of the icon.
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (sleepTimerMode != MusicViewModel.SLEEP_TIMER_OFF) {
                     val sleepAnchor = rememberMorphAnchor()
                     IconButton(
                         onClick = {
                             if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
-                            openOverflowMenu(sleepAnchor.bounds())
+                            onShowSleepDialog()
                         },
                         modifier = Modifier.morphAnchor(sleepAnchor)
                     ) {
@@ -646,7 +636,7 @@ private fun PlayerFrontContent(
                     IconButton(
                         onClick = {
                             if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
-                            openOverflowMenu(tempoAnchor.bounds())
+                            onShowTempoPitchDialog()
                         },
                         modifier = Modifier.morphAnchor(tempoAnchor)
                     ) {
@@ -1007,9 +997,9 @@ internal fun rememberOverflowMenuOpener(
                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                         if (song == null) {
                             Toast.makeText(context, "Nothing is playing", Toast.LENGTH_SHORT).show()
-                        } else if (sleepTimerMode != MusicViewModel.SLEEP_TIMER_OFF) {
-                            vm.cancelSleepTimer()
                         } else {
+                            // Running or not, the sleep dialog decides what to show
+                            // (countdown with Stop/Edit, or the picker).
                             onShowSleepDialog()
                         }
                     }
@@ -1127,10 +1117,6 @@ private fun PlayerFrontContentV2(
         label = "playerV2ScrimAlpha"
     )
 
-    val openOverflowMenu = rememberOverflowMenuOpener(
-        vm, context, hapticsEnabled, song,
-        onDismiss, onNavigateQueue, onShowShareChoice, onShowSleepDialog, onShowTempoPitchDialog
-    )
 
     // Play/pause buttons (both the normal-mode pill and the immersive corner button) follow
     // the app theme rather than being hardcoded white — same colors the classic player's own
@@ -1219,7 +1205,7 @@ private fun PlayerFrontContentV2(
                             IconButton(
                                 onClick = {
                                     if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
-                                    openOverflowMenu(sleepAnchor.bounds())
+                                    onShowSleepDialog()
                                 },
                                 modifier = Modifier.morphAnchor(sleepAnchor)
                             ) {
@@ -1231,7 +1217,7 @@ private fun PlayerFrontContentV2(
                             IconButton(
                                 onClick = {
                                     if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
-                                    openOverflowMenu(tempoAnchor.bounds())
+                                    onShowTempoPitchDialog()
                                 },
                                 modifier = Modifier.morphAnchor(tempoAnchor)
                             ) {
