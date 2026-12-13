@@ -10,6 +10,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -214,16 +215,11 @@ private fun SmartInputsContent(
                         Text("Add to playlist", fontFamily = NothingFont, fontWeight = FontWeight.Bold, color = textColor)
                     }
 
-                    Box(
-                        modifier = Modifier
-                            .background(Color.Red, AppShapes.Medium)
-                            .clickable {
-                                if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
-                                onPlayLinkSong()
-                            }
-                            .padding(horizontal = 28.dp, vertical = 12.dp)
-                    ) {
-                        Text("Play", fontFamily = NothingFont, fontWeight = FontWeight.Bold, color = Color.White)
+                    TextButton(onClick = {
+                        if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
+                        onPlayLinkSong()
+                    }) {
+                        Text("Play", fontFamily = NothingFont, fontWeight = FontWeight.Bold, color = Color.Red)
                     }
                 }
 

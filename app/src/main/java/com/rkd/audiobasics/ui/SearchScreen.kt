@@ -760,17 +760,11 @@ fun PlayByLinkDialog(
                         Text("Cancel", fontFamily = NothingFont, color = Color.Gray)
                     }
                     Spacer(Modifier.width(8.dp))
-                    Box(
-                        modifier = Modifier
-                            .clip(AppShapes.Medium)
-                            .background(Color.Red)
-                            .clickable {
-                                if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
-                                if (link.isNotBlank()) onPlay(link)
-                            }
-                            .padding(horizontal = 20.dp, vertical = 10.dp)
-                    ) {
-                        Text("Play", fontFamily = NothingFont, fontWeight = FontWeight.Bold, color = Color.White)
+                    TextButton(onClick = {
+                        if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
+                        if (link.isNotBlank()) onPlay(link)
+                    }) {
+                        Text("Play", fontFamily = NothingFont, fontWeight = FontWeight.Bold, color = Color.Red)
                     }
                 }
             }

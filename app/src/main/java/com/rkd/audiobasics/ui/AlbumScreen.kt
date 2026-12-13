@@ -575,6 +575,7 @@ fun AlbumScreen(
                                                     MorphMenuItem(
                                                         text = "Play all",
                                                         onClick = {
+                                                            if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                                                             close()
                                                             if (albumSongs.isNotEmpty()) vm.playWithQueue(albumSongs.first(), albumSongs)
                                                         }
@@ -582,6 +583,7 @@ fun AlbumScreen(
                                                     MorphMenuItem(
                                                         text = "Shuffle",
                                                         onClick = {
+                                                            if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                                                             close()
                                                             if (albumSongs.isNotEmpty()) {
                                                                 val shuffled = albumSongs.shuffled()
@@ -592,6 +594,7 @@ fun AlbumScreen(
                                                     MorphMenuItem(
                                                         text = "Play next",
                                                         onClick = {
+                                                            if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                                                             close()
                                                             albumSongs.forEach { vm.playNext(it) }
                                                         }
@@ -599,6 +602,7 @@ fun AlbumScreen(
                                                     MorphMenuItem(
                                                         text = "Add to queue",
                                                         onClick = {
+                                                            if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                                                             close()
                                                             albumSongs.forEach { vm.addToQueue(it) }
                                                         }
