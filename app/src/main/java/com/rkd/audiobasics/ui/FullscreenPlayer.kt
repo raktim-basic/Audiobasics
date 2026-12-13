@@ -582,7 +582,7 @@ private fun FullscreenPlayerContent(
                 }
                 Spacer(Modifier.width(6.dp))
             }
-            FadeText(
+            ScrollReturnText(
                 text = song?.artist ?: "Artist",
                 fontFamily = NothingFont,
                 fontWeight = FontWeight.Normal,
