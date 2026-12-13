@@ -557,14 +557,40 @@ private fun FullscreenPlayerContent(
             color = fg
         )
         Spacer(Modifier.height(4.dp))
-        ScrollReturnText(
-            text = (if (song?.isExplicit == true) "(E) " else "") + (song?.artist ?: "Artist"),
-            modifier = Modifier.padding(horizontal = 24.dp),
-            fontFamily = NothingFont,
-            fontWeight = FontWeight.Normal,
-            fontSize = 18.sp,
-            color = subColor
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (song?.isExplicit == true) {
+                Box(
+                    modifier = Modifier
+                        .clip(AppShapes.Tiny)
+                        .background(if (isDarkMode) Color(0xFF444444) else Color(0xFFC4C4C4))
+                        .padding(horizontal = 5.dp, vertical = 1.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "E",
+                        fontFamily = NothingFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 9.sp,
+                        color = if (isDarkMode) Color(0xFFCCCCCC) else Color(0xFF555555)
+                    )
+                }
+                Spacer(Modifier.width(6.dp))
+            }
+            ScrollReturnText(
+                text = song?.artist ?: "Artist",
+                modifier = Modifier.weight(1f, fill = false),
+                fontFamily = NothingFont,
+                fontWeight = FontWeight.Normal,
+                fontSize = 18.sp,
+                color = subColor
+            )
+        }
 
         // Gap 2: same weight as gap 1 above.
         Spacer(Modifier.weight(0.5f))
