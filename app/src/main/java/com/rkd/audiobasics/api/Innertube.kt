@@ -653,7 +653,7 @@ object Innertube {
     // any extra filtering here. Results are ordinary Songs, so they play through the exact
     // same vm.play()/queue/like/cache path as any other search result.
     private const val YT_VIDEO_ONLY_PARAMS = "EgIQAQ=="
-    private const val YT_WEB_CLIENT_VERSION = "2.20260213.00.00"
+    private const val YT_WEB_CLIENT_VERSION = "2.20260603.05.00"
 
     suspend fun searchYoutubeVideos(query: String): List<Song> = withContext(Dispatchers.IO) {
         val videos = mutableListOf<Song>()
