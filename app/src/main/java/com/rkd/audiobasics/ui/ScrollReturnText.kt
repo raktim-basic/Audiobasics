@@ -6,6 +6,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +36,9 @@ import kotlinx.coroutines.launch
  * wider than its box can be dragged sideways with a finger; once it has been left alone for
  * [returnDelayMs] (no finger, no fling) it glides back to the start. Edges fade only on the side
  * that has more text hidden, so the start of the title is never faded.
+ *
+ * [leading] is an optional slot drawn before the text *inside* the scrolling content (e.g. the
+ * explicit "E" badge), so it is centred together with the text and scrolls with it.
  */
 @Composable
 fun ScrollReturnText(
@@ -45,6 +50,7 @@ fun ScrollReturnText(
     fontFamily: FontFamily? = null,
     returnDelayMs: Long = 1500L,
     fadeWidth: Dp = 24.dp,
+    leading: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val scroll = rememberScrollState()
 
@@ -79,17 +85,11 @@ fun ScrollReturnText(
     }
 
     Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Text(
-            text = text,
-            color = color,
-            fontSize = fontSize,
-            fontWeight = fontWeight,
-            fontFamily = fontFamily,
-            maxLines = 1,
-            softWrap = false,
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .graphicsLayer {
-                    // Offscreen so the DstIn fade below only touches this text.
+                    // Offscreen so the DstIn fade below only touches this row.
                     compositingStrategy =
                         if (scroll.maxValue > 0) CompositingStrategy.Offscreen else CompositingStrategy.Auto
                 }
@@ -117,6 +117,17 @@ fun ScrollReturnText(
                     }
                 }
                 .horizontalScroll(scroll)
-        )
+        ) {
+            leading?.invoke(this)
+            Text(
+                text = text,
+                color = color,
+                fontSize = fontSize,
+                fontWeight = fontWeight,
+                fontFamily = fontFamily,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
     }
 }
