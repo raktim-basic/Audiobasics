@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -158,8 +160,15 @@ fun AddToPlaylistSheet(
                         onCreateNew()
                     }
                 ) {
+                    Icon(
+                        Icons.Default.Add,
+                        contentDescription = null,
+                        tint = textColor,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
                     Text(
-                        "+ New playlist",
+                        "New playlist",
                         fontFamily = NothingFont,
                         color = textColor,
                         fontSize = 14.sp

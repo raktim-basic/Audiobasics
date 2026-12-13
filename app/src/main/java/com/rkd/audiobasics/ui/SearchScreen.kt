@@ -751,7 +751,8 @@ fun PlayByLinkDialog(
                 Spacer(Modifier.height(16.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     TextButton(onClick = {
                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
@@ -759,7 +760,6 @@ fun PlayByLinkDialog(
                     }) {
                         Text("Cancel", fontFamily = NothingFont, color = Color.Gray)
                     }
-                    Spacer(Modifier.width(8.dp))
                     TextButton(onClick = {
                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                         if (link.isNotBlank()) onPlay(link)
