@@ -1029,7 +1029,7 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
                 // description parsing, and unaffected by whether refreshSongMetadata above
                 // found a cleaner title. If we couldn't resolve a title at all, there's
                 // nothing to seed a search with, so the match list is just left empty.
-                val seedTitle = rawMetadata?.title
+                val seedTitle = rawMetadata?.let { "${it.title} ${it.artist}".trim() }
                 _smartInputsMatches.value = if (seedTitle.isNullOrBlank()) emptyList()
                     else Innertube.search(seedTitle).filter { it.id != videoId }.take(3)
             } catch (e: Exception) {
