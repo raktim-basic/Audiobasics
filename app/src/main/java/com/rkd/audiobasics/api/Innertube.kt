@@ -1271,8 +1271,48 @@ object Innertube {
                 thumbnail = albumThumb, year = albumYear,
                 artistNames = albumArtistNames, artistIds = albumArtistIdByName), songs)
         }
+    /**
+     * Resolves a video id to a Song via YTM's own `next` endpoint (the same Innertube client
+     * search and streams use) — the first panel item of a plain `next` request is the seed
+     * video itself, already parsed to catalog-grade title/artist/album/duration/square art.
+     * Tried before the NewPipe page scrape below, which breaks whenever YouTube changes the
+     * watch page or rejects the scrape (bot check, consent page), leaving only "YouTube video".
+     */
+    private fun getVideoMetadataViaInnertube(videoId: String): Song? {
+        return try {
+            val response = ytmPost("next", JSONObject().put("videoId", videoId)) ?: return null
+            val contents = response.optJSONObject("contents")
+                ?.optJSONObject("singleColumnMusicWatchNextResultsRenderer")
+                ?.optJSONObject("tabbedRenderer")
+                ?.optJSONObject("watchNextTabbedResultsRenderer")
+                ?.optJSONArray("tabs")?.optJSONObject(0)
+                ?.optJSONObject("tabRenderer")?.optJSONObject("content")
+                ?.optJSONObject("musicQueueRenderer")?.optJSONObject("content")
+                ?.optJSONObject("playlistPanelRenderer")
+                ?.optJSONArray("contents") ?: return null
+            for (i in 0 until contents.length()) {
+                val renderer = contents.optJSONObject(i)
+                    ?.optJSONObject("playlistPanelVideoRenderer") ?: continue
+                val song = parsePlaylistPanelVideoRenderer(renderer) ?: continue
+                if (song.id == videoId) return song
+            }
+            null
+        } catch (e: Exception) {
+            Log.e("Innertube", "getVideoMetadataViaInnertube error for $videoId: ${e.message}")
+            null
+        }
+    }
+
     suspend fun getVideoMetadata(videoId: String): Song? = withContext(Dispatchers.IO) {
+        getVideoMetadataViaInnertube(videoId)?.let { return@withContext it }
+        Log.w("Innertube", "getVideoMetadata: Innertube next returned nothing for $videoId, falling back to NewPipe")
         initNewPipe()
+        // Metadata stays anonymous (never the account) and, while an account is linked, without
+        // the account's visitor identity either — see NewPipeDownloader.execute().
+        NewPipeDownloader.runMetadataOnly { scrapeVideoMetadata(videoId) }
+    }
+
+    private fun scrapeVideoMetadata(videoId: String): Song? {
         repeat(2) { attempt ->
             try {
                 val extractor = ServiceList.YouTube
@@ -1283,12 +1323,9 @@ object Innertube {
                     Log.e("Innertube", "getVideoMetadata: extractor returned blank title for $videoId (attempt ${attempt + 1})")
                     return@repeat
                 }
-                // Use the same hqdefault.jpg thumbnail as regular search results
-                // (ytThumbnail below). The extractor's own thumbnails list is a 16:9
-                // video-frame grab, not the square album-art crop YouTube's thumbnail
-                // service returns — using it here made Play with Link's cover art look
-                // visibly cropped compared to every other song in the app.
-                return@withContext Song(id = videoId, title = title, artist = extractor.uploaderName ?: "",
+                // hqdefault, same as regular search results (see ytThumbnail): the extractor's
+                // own thumbnails are a 16:9 video-frame grab, not the square album-art crop.
+                return Song(id = videoId, title = title, artist = extractor.uploaderName ?: "",
                     thumbnail = ytThumbnail(videoId),
                     duration = extractor.length * 1000L,
                     isExplicit = title.lowercase().contains("explicit"))
@@ -1296,7 +1333,7 @@ object Innertube {
                 Log.e("Innertube", "getVideoMetadata error for $videoId (attempt ${attempt + 1}): ${e.message}")
             }
         }
-        null
+        return null
     }
 
     /**
@@ -2822,6 +2859,19 @@ object NewPipeDownloader : Downloader() {
     // thread, which is what makes a thread-local flag reliable here.
     private val sessionAllowed = ThreadLocal<Boolean>()
 
+    // Set only around metadata lookups (title/artist for a link). See execute().
+    private val metadataOnly = ThreadLocal<Boolean>()
+
+    fun <T> runMetadataOnly(block: () -> T): T {
+        val previous = metadataOnly.get()
+        metadataOnly.set(true)
+        try {
+            return block()
+        } finally {
+            if (previous == null) metadataOnly.remove() else metadataOnly.set(previous)
+        }
+    }
+
     fun <T> runWithSession(allowed: Boolean, block: () -> T): T {
         val previous = sessionAllowed.get()
         sessionAllowed.set(allowed)
@@ -2854,6 +2904,7 @@ object NewPipeDownloader : Downloader() {
             }
         }
         val signed = session != null && authorization != null
+        val skipIdentity = !signed && metadataOnly.get() == true && AccountManager.activeSession() != null
 
         val rb = Request.Builder().url(url).header("User-Agent", FIREFOX_UA)
         val hdrs = request.headers() ?: emptyMap()
@@ -2873,9 +2924,16 @@ object NewPipeDownloader : Downloader() {
         } else {
             if (!hdrs.containsKey("Cookie"))
                 rb.addHeader("Cookie", "CONSENT=YES+; SOCS=CAESEwgDEgk0ODE3Nzk3MjQaAmVuIAEaBgiA_LyaBg")
-            visitorData?.let { rb.addHeader("X-Visitor-Data", it) }
-            if (url.contains("/youtubei/v1/player") || url.contains("/youtubei/v1/next"))
-                poToken?.let { rb.addHeader("X-Goog-Visitor-Id", it) }
+            // Metadata lookups (runMetadataOnly) are not playback: while an account is linked,
+            // [visitorData] / [poToken] hold the ACCOUNT's identity, and an anonymous request
+            // carrying it contradicts itself (no matching cookie, and NewPipe's own body has a
+            // different visitor id), which YouTube answers with a bot check. So those calls go
+            // out without it. Playback requests are untouched and keep sending both.
+            if (!skipIdentity) {
+                visitorData?.let { rb.addHeader("X-Visitor-Data", it) }
+                if (url.contains("/youtubei/v1/player") || url.contains("/youtubei/v1/next"))
+                    poToken?.let { rb.addHeader("X-Goog-Visitor-Id", it) }
+            }
         }
 
         when (request.httpMethod()) {
@@ -2894,7 +2952,8 @@ object NewPipeDownloader : Downloader() {
         }
         val response = client.newCall(rb.build()).execute()
         if (signed && response.code == 401) AccountManager.requestSessionCheck()
-        if (!signed) response.header("X-Visitor-Data")?.let { visitorData = it }
+        // A metadata lookup must not overwrite the identity playback relies on.
+        if (!signed && !skipIdentity) response.header("X-Visitor-Data")?.let { visitorData = it }
         val body = response.body?.string() ?: ""
         val headers = mutableMapOf<String, MutableList<String>>()
         response.headers.names().forEach { name -> headers[name] = response.headers(name).toMutableList() }
