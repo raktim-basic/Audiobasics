@@ -129,6 +129,7 @@ import com.rkd.audiobasics.ui.SearchScreen
 import com.rkd.audiobasics.ui.StreamErrorDialog
 import com.rkd.audiobasics.ui.SettingsScreen
 import com.rkd.audiobasics.ui.AppLinksNudgeDialog
+import com.rkd.audiobasics.ui.UpdateAvailableDialog
 import com.rkd.audiobasics.ui.WallpaperResetPrompt
 import com.rkd.audiobasics.ui.PlayerOnboardingDialog
 import com.rkd.audiobasics.ui.SmartInputsDialog
@@ -242,7 +243,11 @@ class MainActivity : ComponentActivity() {
         }
 
         createNotificationChannel()
-        checkForUpdateAndNotify()
+        // The popup is for a fresh open only (not a rotation, not returning to a running app) and not
+        // when the user got here by tapping the update notification, which opens the updater itself.
+        checkForUpdateAndNotify(
+            showPopup = freshOpen && !intent.getBooleanExtra("OPEN_UPDATER", false)
+        )
 
         setContent {
             val vm: MusicViewModel = viewModel(
@@ -368,10 +373,19 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun checkForUpdateAndNotify() {
+    private fun checkForUpdateAndNotify(showPopup: Boolean) {
         CoroutineScope(Dispatchers.IO).launch {
             val latest = fetchLatestAppVersion() ?: return@launch
             if (latest == APP_CURRENT_VERSION) return@launch
+            if (showPopup) {
+                // Same activity-scoped ViewModel the UI uses; fetched on the main thread.
+                runOnUiThread {
+                    ViewModelProvider(
+                        this@MainActivity,
+                        ViewModelProvider.AndroidViewModelFactory.getInstance(application)
+                    )[MusicViewModel::class.java].showUpdatePopup(latest)
+                }
+            }
             val intent = Intent(this@MainActivity, MainActivity::class.java).apply {
                 putExtra("OPEN_UPDATER", true)
                 flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -413,6 +427,7 @@ fun AudiobasicsApp(
     val pendingAlbumLinkNavigation by vm.pendingAlbumLinkNavigation.collectAsState()
     val pendingArtistLinkNavigation by vm.pendingArtistLinkNavigation.collectAsState()
     val showAppLinksNudge by vm.showAppLinksNudge.collectAsState()
+    val updatePopupVersion by vm.updatePopupVersion.collectAsState()
     val showPlayerOnboarding by vm.showPlayerOnboarding.collectAsState()
     val streamErrors by vm.streamErrors.collectAsState()
 
@@ -730,6 +745,24 @@ fun AudiobasicsApp(
                 vm.dismissAppLinksNudge()
             }
         )
+    }
+    // A newer version exists (see UpdateAvailableDialog in UpdateDialogs.kt). Waits behind the mandatory prompts.
+    updatePopupVersion?.let { version ->
+        if (!showPlayerOnboarding && !showAppLinksNudge) {
+            val updateContext = LocalContext.current
+            val updateHaptics by vm.hapticsEnabled.collectAsState()
+            UpdateAvailableDialog(
+                version = version,
+                isDarkMode = isDarkMode,
+                hapticsEnabled = updateHaptics,
+                context = updateContext,
+                onCancel = { vm.dismissUpdatePopup() },
+                onUpdate = {
+                    vm.dismissUpdatePopup()
+                    vm.triggerUpdater()
+                }
+            )
+        }
     }
     // Lock screen wallpaper was reset by the system (force stop / crash): announce it (see WallpaperResetDialog.kt)
     if (!showPlayerOnboarding && !showAppLinksNudge) {
