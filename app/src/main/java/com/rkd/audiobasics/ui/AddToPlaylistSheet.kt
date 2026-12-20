@@ -103,8 +103,10 @@ fun AddToPlaylistSheet(
 
             HorizontalDivider(color = subColor.copy(alpha = 0.2f))
 
-            // Playlist list
-            LazyColumn(modifier = Modifier.fillMaxWidth()) {
+            // Playlist list. weight(fill = false): the title and the New playlist / Done row are
+            // measured first and always keep their space; a long list scrolls in between, a short
+            // one still shrinks to fit.
+            LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f, fill = false)) {
                 // Liked songs row
                 item {
                     PlaylistPickerRow(

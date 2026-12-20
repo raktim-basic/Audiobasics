@@ -255,3 +255,52 @@ private fun parseChangelog(md: String): List<ChangelogLine> {
     while (out.isNotEmpty() && out.last().text.isEmpty()) out.removeAt(out.lastIndex)
     return out
 }
+
+/**
+ * Small popup announcing that a newer version exists (see MusicViewModel.updatePopupVersion).
+ * Cancel, back and a tap outside all just close it; Update calls [onUpdate], which opens the updater.
+ */
+@Composable
+fun UpdateAvailableDialog(
+    version: String,
+    isDarkMode: Boolean,
+    hapticsEnabled: Boolean,
+    context: Context,
+    onCancel: () -> Unit,
+    onUpdate: () -> Unit
+) {
+    val textColor = if (isDarkMode) Color.White else Color.Black
+    val subTextColor = if (isDarkMode) Color(0xFFAAAAAA) else Color(0xFF666666)
+    MorphAlertDialog(
+        onDismissRequest = onCancel,
+        isDarkMode = isDarkMode,
+        title = {
+            Text("Update available", fontFamily = NothingFont, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = textColor)
+        },
+        text = {
+            Text(
+                "Version $version is available",
+                fontFamily = BodyFont,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                color = subTextColor
+            )
+        },
+        dismissButton = {
+            TextButton(onClick = {
+                if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
+                onCancel()
+            }) {
+                Text("Cancel", fontFamily = NothingFont, fontWeight = FontWeight.Bold, color = textColor)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
+                onUpdate()
+            }) {
+                Text("Update", fontFamily = NothingFont, fontWeight = FontWeight.Bold, color = Color.Red)
+            }
+        }
+    )
+}

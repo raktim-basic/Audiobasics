@@ -660,6 +660,11 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
     private val _navigateToUpdater = MutableStateFlow(false)
     val navigateToUpdater: StateFlow<Boolean> = _navigateToUpdater
 
+    // The newer version to announce in the "Update available" popup, or null when no popup is wanted.
+    // Set by MainActivity on a fresh open when the release check finds a different version.
+    private val _updatePopupVersion = MutableStateFlow<String?>(null)
+    val updatePopupVersion: StateFlow<String?> = _updatePopupVersion
+
     private val _updateAvailable = MutableStateFlow(false)
     val updateAvailable: StateFlow<Boolean> = _updateAvailable
 
@@ -2908,6 +2913,8 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun showUpdatePopup(version: String) { _updatePopupVersion.value = version }
+    fun dismissUpdatePopup() { _updatePopupVersion.value = null }
     fun triggerUpdater() { _navigateToUpdater.value = true }
     fun onUpdaterNavigated() { _navigateToUpdater.value = false }
 
