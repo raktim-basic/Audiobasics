@@ -49,8 +49,8 @@
 
         <!-- Feb 22 anniversary icon easter egg: the LAUNCHER intent-filter lives on these two
              aliases instead of directly on MainActivity, so exactly one of them is enabled at
-             a time — AudiobasicsApp.onCreate() flips them via PackageManager based on
-             EasterEggUtils.isAnniversaryDay(). Both just point at the same real MainActivity;
+             a time — EasterEggUtils.applyAnniversaryIcon() flips them via PackageManager based on
+             EasterEggUtils.isAnniversaryDay() (at app start and on every MainActivity start). Both just point at the same real MainActivity;
              this only changes which launcher icon shows, nothing about app behavior. -->
         <activity-alias
             android:name=".MainActivityDefault"
