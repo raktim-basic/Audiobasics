@@ -66,6 +66,8 @@ import coil.compose.AsyncImage
 import com.rkd.audiobasics.cache.CacheManager
 import com.rkd.audiobasics.data.Song
 import com.rkd.audiobasics.ui.theme.NothingFont
+import com.rkd.audiobasics.utils.EasterEggUtils
+import androidx.compose.ui.text.font.FontFamily
 import com.rkd.audiobasics.utils.AudiobasicsLinks
 import com.rkd.audiobasics.utils.HapticUtils
 import kotlinx.coroutines.CoroutineScope
@@ -599,7 +601,8 @@ private fun FullscreenPlayerContent(
         ) {
             Text(
                 text = formatTime(displayPosition),
-                fontFamily = NothingFont,
+                // Monospace on April 1st: the funny font isn't monospace, so the digits made the bar jump.
+                fontFamily = if (EasterEggUtils.isAprilFoolsDay()) FontFamily.Monospace else NothingFont,
                 fontWeight = FontWeight.Normal,
                 fontSize = 17.sp,
                 color = fg
@@ -627,7 +630,8 @@ private fun FullscreenPlayerContent(
             Spacer(Modifier.width(10.dp))
             Text(
                 text = formatTime(duration),
-                fontFamily = NothingFont,
+                // Monospace on April 1st: the funny font isn't monospace, so the digits made the bar jump.
+                fontFamily = if (EasterEggUtils.isAprilFoolsDay()) FontFamily.Monospace else NothingFont,
                 fontWeight = FontWeight.Normal,
                 fontSize = 17.sp,
                 color = fg

@@ -165,14 +165,16 @@ fun AlbumScreen(
     val focusManager = LocalFocusManager.current
     val focusRequester = remember { FocusRequester() }
 
+    // The results change as the query changes, so start from the top of them (instant, no animation).
+    LaunchedEffect(searchQuery) {
+        if (isSearching) listState.scrollToItem(0)
+    }
+
     LaunchedEffect(isSearching) {
         if (isSearching) {
-            // Keep the sticky album header/search context visible above the keyboard.
-            // The header is LazyColumn item 1 (album hero is item 0).
+            // Nothing is scrolled: the album hero (item 0) collapses while searching, which
+            // puts the sticky header at the top above the keyboard.
             focusRequester.requestFocus()
-            launch {
-                listState.animateScrollToItem(1)
-            }
         }
     }
 
@@ -383,6 +385,7 @@ fun AlbumScreen(
                         contentPadding = PaddingValues(bottom = if (isSearching) FloatingBarClearance else 0.dp)
                     ) {
                         item {
+                        CollapseWhileSearching(isSearching) {
                             Column(
                                 modifier = Modifier.fillMaxWidth().background(bgColor),
                                 horizontalAlignment = Alignment.CenterHorizontally
@@ -477,6 +480,7 @@ fun AlbumScreen(
                                 Spacer(Modifier.height(16.dp))
                             }
                         }
+                    }
 
                         stickyHeader {
                             Column(

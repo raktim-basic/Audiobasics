@@ -145,13 +145,16 @@ fun CustomPlaylistScreen(
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
 
+    // The results change as the query changes, so start from the top of them (instant, no animation).
+    LaunchedEffect(searchQuery) {
+        if (isSearching) listState.scrollToItem(0)
+    }
+
     LaunchedEffect(isSearching) {
         if (isSearching) {
             // Keep reorder/placement animation out of the IME transition.
             reorderTemporarilyDisabled = true
             focusRequester.requestFocus()
-            delay(300)
-            listState.animateScrollToItem(1)
         } else {
             // Keep it disabled while the keyboard is still finishing its close animation.
             delay(300)
@@ -234,6 +237,7 @@ fun CustomPlaylistScreen(
 
                     // ── Hero emoji (like LikedScreen) ──────────────────────────────
                     item {
+                        CollapseWhileSearching(isSearching) {
                         Column(
                             modifier = Modifier.fillMaxWidth().background(bgColor).padding(bottom = 8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
@@ -245,6 +249,7 @@ fun CustomPlaylistScreen(
                             )
                             Spacer(Modifier.height(24.dp))
                         }
+                    }
                     }
 
                     // ── Sticky header: name + count + shuffle ──────────────────────

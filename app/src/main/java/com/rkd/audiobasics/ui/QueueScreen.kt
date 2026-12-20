@@ -80,6 +80,9 @@ fun QueueScreen(
     }
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialQueueIndex)
     var hasHandledInitialScroll by remember { mutableStateOf(false) }
+    // The song the user just tapped in this list. When it becomes the current song, the list stays where
+    // it is instead of scrolling it to the top.
+    var tappedSongId by remember { mutableStateOf<String?>(null) }
 
     // Local, live-editable copy of the queue. The LazyColumn renders this list, so
     // dragging an armed item reorders it instantly (with animated reflow of the
@@ -134,10 +137,14 @@ fun QueueScreen(
             // Screen just opened — listState was already seeded to this index,
             // so no animation here; just mark it handled.
             hasHandledInitialScroll = true
+        } else if (tappedSongId == currentSong?.id) {
+            // The user tapped this song in the list; it is already on screen, so don't move the list.
+            tappedSongId = null
         } else {
-            // The currently playing song actually changed (e.g. track advanced/
-            // skipped) — animate to its new position. Reordering the queue does
-            // NOT change currentSong?.id, so it never re-triggers this effect.
+            // The currently playing song changed on its own (track advanced / skipped from elsewhere)
+            // — animate to its new position. Reordering the queue does NOT change currentSong?.id,
+            // so it never re-triggers this effect.
+            tappedSongId = null
             listState.animateScrollToItem(idx)
         }
     }
@@ -308,6 +315,7 @@ fun QueueScreen(
                                         // playback — a press-and-release-without-moving can otherwise
                                         // race the drag gesture and fire this as a normal click.
                                         if (draggingIndex == null) {
+                                            if (song.id != currentSong?.id) tappedSongId = song.id
                                             vm.playWithQueue(song, queue)
                                         }
                                     },

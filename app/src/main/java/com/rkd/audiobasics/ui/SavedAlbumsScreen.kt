@@ -121,13 +121,16 @@ fun SavedAlbumsScreen(
     }
 
     // Auto‑focus when entering search mode
+    // The results change as the query changes, so start from the top of them (instant, no animation).
+    LaunchedEffect(searchQuery) {
+        if (isSearching) listState.scrollToItem(0)
+    }
+
     LaunchedEffect(isSearching) {
         if (isSearching) {
             // Keep reorder/placement animation out of the IME transition.
             reorderTemporarilyDisabled = true
             focusRequester.requestFocus()
-            delay(300)
-            listState.animateScrollToItem(1)
         } else {
             // Keep it disabled while the keyboard is still finishing its close animation.
             delay(300)
@@ -204,6 +207,7 @@ fun SavedAlbumsScreen(
                     contentPadding = PaddingValues(bottom = if (isSearching) FloatingBarClearance else 0.dp)
                 ) {
                     item {
+                        CollapseWhileSearching(isSearching) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -220,6 +224,7 @@ fun SavedAlbumsScreen(
                             )
                             Spacer(Modifier.height(24.dp))
                         }
+                    }
                     }
 
                     stickyHeader {

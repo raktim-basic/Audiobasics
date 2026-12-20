@@ -106,14 +106,15 @@ fun ArtistScreen(
     val focusManager = LocalFocusManager.current
     val listState = rememberLazyListState()
 
+    // The results change as the query changes, so start from the top of them (instant, no animation).
+    LaunchedEffect(searchQuery) {
+        if (isSearching) listState.scrollToItem(0)
+    }
+
     LaunchedEffect(isSearching) {
         if (isSearching) {
-            // Request focus first so the keyboard opens immediately; let the list
-            // animation continue independently instead of delaying the keyboard.
+            // Nothing is scrolled: the hero (item 0) collapses while searching.
             focusRequester.requestFocus()
-            launch {
-                listState.animateScrollToItem(1)
-            }
         }
     }
 
@@ -208,6 +209,7 @@ fun ArtistScreen(
 
                         // ── Hero image ─────────────────────────────────────────────────
                         item {
+                        CollapseWhileSearching(isSearching) {
                             val clear = artistVm.clearView
                             val dim by animateFloatAsState(if (clear) 0f else 0.35f, tween(300), label = "heroDim")
                             val nameAlpha by animateFloatAsState(if (clear) 0f else 1f, tween(300), label = "heroName")
@@ -321,6 +323,7 @@ fun ArtistScreen(
                                 }
                             }
                         }
+                    }
 
                         // ── Tabs (sticky) ──────────────────────────────────────────────
                         stickyHeader {
