@@ -4,6 +4,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import com.rkd.audiobasics.utils.EasterEggUtils
 import android.os.Build
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
@@ -70,9 +72,12 @@ fun AppTheme(
         }
     }
 
+    // The typography holds the fonts, so rebuild it when the April Fools state flips (cheap date check).
+    val typography = remember(EasterEggUtils.isAprilFoolsDay()) { appTypography() }
+
     MaterialTheme(
         colorScheme = if (darkTheme) DarkColors else LightColors,
-        typography = AppTypography,
+        typography = typography,
         shapes = AppMaterialShapes,
         content = content
     )

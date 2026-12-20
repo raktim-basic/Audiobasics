@@ -17,17 +17,21 @@ private val NothingFontRegular = FontFamily(
     Font(R.font.nothing_font, FontWeight.Medium),
 )
 
-// April Fools' Day easter egg: Swanky and Moo Moo stands in for NothingFont for one day only.
-// Every screen references NothingFont directly by name (not just via MaterialTheme.typography),
-// so swapping this one value flips the whole app.
+// April Fools' Day easter egg: Swanky and Moo Moo (res/font/temu_papyrus.ttf) stands in for NothingFont
+// for one day only. Every screen references NothingFont directly by name (not just via
+// MaterialTheme.typography), so swapping this one value flips the whole app.
+//
+// NothingFont and BodyFont are getters, not stored values: they read the date every time they are used.
+// A stored value would be fixed when the process starts, and the live wallpaper keeps the process alive
+// for weeks, so the egg would never turn on (or off).
 private val SwankyMooMooFont = FontFamily(
     Font(R.font.temu_papyrus, FontWeight.Normal),
     Font(R.font.temu_papyrus, FontWeight.Bold),
     Font(R.font.temu_papyrus, FontWeight.Medium),
 )
 
-val NothingFont: FontFamily =
-    if (EasterEggUtils.isAprilFoolsDay()) SwankyMooMooFont else NothingFontRegular
+val NothingFont: FontFamily
+    get() = if (EasterEggUtils.isAprilFoolsDay()) SwankyMooMooFont else NothingFontRegular
 
 // Body font: Roboto Flex, weight axis only (res/font/roboto_flex.ttf). One variable file covers every
 // weight from Thin to Black. minSdk is 26, so variable font axes are always supported.
@@ -61,10 +65,12 @@ fun bodyFontAt(weight: Int): FontFamily {
 
 // NothingFont stays on headers and titles; BodyFont is for body text, lists, rows, buttons and
 // settings text. The April 1st egg replaces BOTH, so the whole app still flips to one font that day.
-val BodyFont: FontFamily =
-    if (EasterEggUtils.isAprilFoolsDay()) SwankyMooMooFont else RobotoFlexBody
+val BodyFont: FontFamily
+    get() = if (EasterEggUtils.isAprilFoolsDay()) SwankyMooMooFont else RobotoFlexBody
 
-val AppTypography = Typography(
+// A function, not a stored value, because the text styles hold the fonts. AppTheme calls it again
+// whenever the April Fools state changes (see Theme.kt).
+fun appTypography(): Typography = Typography(
     displayLarge = TextStyle(
         fontFamily = NothingFont,
         fontWeight = FontWeight.Normal,
