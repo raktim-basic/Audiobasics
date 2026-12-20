@@ -903,7 +903,9 @@ fun MorphMenuItem(
     onClick: () -> Unit,
     leadingIcon: ImageVector? = null,
     iconTint: Color = Color.Unspecified,
-    textColor: Color = Color.Unspecified
+    textColor: Color = Color.Unspecified,
+    // False: shown grayed out and not tappable.
+    enabled: Boolean = true
 ) {
     // Keep explicit icons when a caller needs a specific icon/state; otherwise infer the common
     // action from its label so every Morph menu has the same visual language.
@@ -940,7 +942,8 @@ fun MorphMenuItem(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clickable(onClick = onClick)
+            .graphicsLayer { alpha = if (enabled) 1f else 0.4f }
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

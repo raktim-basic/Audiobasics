@@ -5,6 +5,14 @@ import com.rkd.audiobasics.ui.theme.rememberWeightWindow
 import com.rkd.audiobasics.ui.theme.trackWeightWindow
 import com.rkd.audiobasics.ui.theme.AmoledBlack
 import android.content.Intent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,6 +30,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,7 +76,9 @@ fun SongItem(
     removeLabel: String = "Remove from liked",
     // False on screens (the queue) where the broken-heart popup must never offer a remove action.
     showRemoveInHeartDialog: Boolean = true,
-    isCaching: Boolean = false
+    isCaching: Boolean = false,
+    // Queue only: this row is before the current song, so it is shown dimmed and in grayscale.
+    isPast: Boolean = false
 ) {
     var showBrokenHeartDialog by remember { mutableStateOf(false) }
     var showShareChoice by remember { mutableStateOf(false) }
@@ -96,6 +109,20 @@ fun SongItem(
     val explicitTextColor = if (isDarkMode) Color(0xFFCCCCCC) else Color(0xFF555555)
 
     val titleColor = if (isPlaying) Color.Red else textColor
+
+    // Queue only: the current song grows (cover and all) and says "Now playing"; the songs already
+    // played fade to grayscale. Both ease over a short time, so a song change glides instead of snapping.
+    val isQueueCurrent = isInQueue && isPlaying
+    val coverSize by animateDpAsState(
+        targetValue = if (isQueueCurrent) 64.dp else 52.dp,
+        animationSpec = tween(250),
+        label = "queueCoverSize"
+    )
+    val pastFade by animateFloatAsState(
+        targetValue = if (isPast) 1f else 0f,
+        animationSpec = tween(250),
+        label = "queuePastFade"
+    )
     // Bounds of the whole row — used only so the 3-dot menu can keep this row in color while
     // the rest of the list goes monochrome (see MorphOverlay's MonochromeExcept). The menu
     // itself still grows from the icon (menuAnchor below), this is a separate, wider rect.
@@ -168,7 +195,7 @@ fun SongItem(
         if (isDragging) {
             Box(
                 modifier = Modifier
-                    .size(52.dp)
+                    .size(coverSize)
                     .clip(AppShapes.Small)
                     .background(if (isDarkMode) Color(0xFF2A2A2A) else Color(0xFFE0E0E0)),
                 contentAlignment = Alignment.Center
@@ -185,15 +212,23 @@ fun SongItem(
                 model = cachedThumbPath ?: song.thumbnail,
                 contentDescription = null,
                 modifier = Modifier
-                    .size(52.dp)
-                    .clip(AppShapes.Small),
-                contentScale = ContentScale.Crop
+                    .size(coverSize)
+                    .clip(AppShapes.Small)
+                    .graphicsLayer { alpha = 1f - 0.45f * pastFade },
+                contentScale = ContentScale.Crop,
+                colorFilter = if (pastFade > 0f) {
+                    ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(1f - pastFade) })
+                } else null
             )
         }
 
         Spacer(Modifier.width(12.dp))
 
-        Column(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .graphicsLayer { alpha = 1f - 0.5f * pastFade }
+        ) {
             FadeText(
                 text = song.title,
                 fontFamily = bodyFontAt(titleWeight),
@@ -229,6 +264,21 @@ fun SongItem(
                     fontWeight = FontWeight(subWeight),
                     fontSize = 12.sp,
                     color = if (isPlaying) Color(0xFFFF8A80) else subTextColor,
+                )
+            }
+
+            // Queue only: marks the current song. Grows in and out with the cover.
+            AnimatedVisibility(
+                visible = isQueueCurrent,
+                enter = fadeIn(tween(250)) + expandVertically(tween(250)),
+                exit = fadeOut(tween(150)) + shrinkVertically(tween(250))
+            ) {
+                Text(
+                    text = "Now playing",
+                    fontFamily = BodyFont,
+                    fontSize = 11.sp,
+                    color = Color(0xFFFF8A80),
+                    modifier = Modifier.padding(top = 2.dp)
                 )
             }
         }

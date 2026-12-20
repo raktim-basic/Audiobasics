@@ -755,7 +755,9 @@ private fun PlayerFrontContent(
                 fontFamily = if (EasterEggUtils.isAprilFoolsDay()) FontFamily.Monospace else NothingFont,
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
-                color = textColor
+                color = textColor,
+                // Blinks while paused, like a cassette / CD player (not while scrubbing or loading).
+                modifier = Modifier.pausedBlink(!isPlaying && !isLoading && dragPosition == null)
             )
             Spacer(Modifier.width(8.dp))
             Box(
@@ -1326,7 +1328,8 @@ private fun PlayerFrontContentV2(
                         fontFamily = if (EasterEggUtils.isAprilFoolsDay()) FontFamily.Monospace else NothingFont,
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
-                        color = Color.White
+                        color = Color.White,
+                        modifier = Modifier.pausedBlink(!isPlaying && !isLoading && dragPosition == null)
                     )
                     Spacer(Modifier.width(10.dp))
                     Box(

@@ -2,6 +2,8 @@ package com.rkd.audiobasics.ui
 
 import com.rkd.audiobasics.ui.theme.AmoledBlack
 import android.widget.Toast
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -92,6 +94,11 @@ fun QueueScreen(
     LaunchedEffect(queue) {
         liveQueue.clear()
         liveQueue.addAll(queue)
+    }
+
+    // Where the current song sits in the list as it is shown right now; everything before it is "past".
+    val currentQueueIndex by remember {
+        derivedStateOf { liveQueue.indexOfFirst { it.id == currentSong?.id } }
     }
 
     var pendingReorder by remember { mutableStateOf<Pair<Int, Int>?>(null) }
@@ -253,6 +260,13 @@ fun QueueScreen(
                         val isCurrentSong = song.id == currentSong?.id
                         val isLiked = likedSongs.any { it.id == song.id }
                         val armed = draggingIndex == index
+                        val isPast = currentQueueIndex >= 0 && index < currentQueueIndex
+                        // The red bar follows the cover as the current song grows and shrinks.
+                        val barHeight by animateDpAsState(
+                            targetValue = if (isCurrentSong) 64.dp else 52.dp,
+                            animationSpec = tween(250),
+                            label = "queueBarHeight"
+                        )
 
                         ReorderableItem(
                             state = reorderableState,
@@ -297,7 +311,7 @@ fun QueueScreen(
                                         modifier = Modifier
                                             .align(Alignment.CenterStart)
                                             .width(3.dp)
-                                            .height(52.dp)
+                                            .height(barHeight)
                                             .background(Color.Red)
                                     )
                                 }
@@ -332,7 +346,8 @@ fun QueueScreen(
                                     onAddTo = { onAddTo(song) },
                                     isDragging = armed,
                                     reorderActive = draggingIndex != null,
-                                    isCaching = song.id in cachingSongIds
+                                    isCaching = song.id in cachingSongIds,
+                                    isPast = isPast
                                 )
                             }
                         }

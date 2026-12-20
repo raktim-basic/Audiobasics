@@ -605,7 +605,9 @@ private fun FullscreenPlayerContent(
                 fontFamily = if (EasterEggUtils.isAprilFoolsDay()) FontFamily.Monospace else NothingFont,
                 fontWeight = FontWeight.Normal,
                 fontSize = 17.sp,
-                color = fg
+                color = fg,
+                // Blinks while paused, like a cassette / CD player (not while scrubbing or loading).
+                modifier = Modifier.pausedBlink(!isPlaying && !isLoading && dragPosition == null)
             )
             Spacer(Modifier.width(10.dp))
             Box(

@@ -12,6 +12,8 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
 import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -29,6 +31,7 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.QueueMusic
@@ -160,6 +163,19 @@ fun AlbumScreen(
     var isSearching by remember { mutableStateOf(false) }
     var cacheRefreshTick by remember { mutableStateOf(0) }
     var showShareChoice by remember { mutableStateOf(false) }
+
+    // Wikipedia page for this album; null until found (or if there isn't one), in which case the
+    // Wiki item in the header menu is grayed out. Looked up in the background, never blocks the screen.
+    var albumWikiUrl by remember(album.id) { mutableStateOf<String?>(null) }
+    val wikiTitle = enrichedAlbum.title.ifBlank { album.title }
+    val wikiArtistLine = enrichedAlbum.artist.ifBlank { album.artist }
+    LaunchedEffect(album.id, wikiTitle, wikiArtistLine) {
+        val artists = if (Innertube.isVariousArtists(wikiArtistLine)) emptyList()
+        else enrichedAlbum.artistNames.ifEmpty {
+            Innertube.splitArtistNames(wikiArtistLine.substringBeforeLast("•").trim())
+        }
+        albumWikiUrl = Innertube.resolveAlbumWikipediaUrl(wikiTitle, artists)
+    }
 
     val listState = rememberLazyListState()
     val focusManager = LocalFocusManager.current
@@ -522,22 +538,55 @@ fun AlbumScreen(
                                     if (!titleExpanded) {
                                         Spacer(Modifier.width(8.dp))
 
-                                        // Share
-                                        IconButton(onClick = {
-                                            if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
-                                            if (com.rkd.audiobasics.utils.AudiobasicsLinks.isYoutubeShareOptionEnabled(context)) {
-                                                showShareChoice = true
-                                            } else {
-                                                com.rkd.audiobasics.utils.AudiobasicsLinks.shareText(
-                                                    context,
-                                                    com.rkd.audiobasics.utils.AudiobasicsLinks.albumLink(
-                                                        album.id, enrichedAlbum.title, enrichedAlbum.thumbnail, enrichedAlbum.year
-                                                    ),
-                                                    "Share album"
-                                                )
-                                            }
-                                        }) {
-                                            Icon(Icons.Default.Share, contentDescription = "Share", tint = textColor, modifier = Modifier.size(22.dp))
+                                        // More: Share, Wiki
+                                        val moreOverlay = LocalMorphOverlay.current
+                                        val moreMenuAnchor = rememberMorphAnchor()
+                                        IconButton(
+                                            onClick = {
+                                                if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
+                                                moreOverlay.show(anchor = moreMenuAnchor.bounds(), placement = MorphPlacement.Anchored) { close ->
+                                                    MorphMenuColumn {
+                                                        MorphMenuItem(
+                                                            text = "Share",
+                                                            onClick = {
+                                                                if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
+                                                                close()
+                                                                if (com.rkd.audiobasics.utils.AudiobasicsLinks.isYoutubeShareOptionEnabled(context)) {
+                                                                    showShareChoice = true
+                                                                } else {
+                                                                    com.rkd.audiobasics.utils.AudiobasicsLinks.shareText(
+                                                                        context,
+                                                                        com.rkd.audiobasics.utils.AudiobasicsLinks.albumLink(
+                                                                            album.id, enrichedAlbum.title, enrichedAlbum.thumbnail, enrichedAlbum.year
+                                                                        ),
+                                                                        "Share album"
+                                                                    )
+                                                                }
+                                                            }
+                                                        )
+                                                        // Grayed out until a Wikipedia page is found (and for good if none exists).
+                                                        MorphMenuItem(
+                                                            text = "Wiki",
+                                                            leadingIcon = Icons.Default.Info,
+                                                            enabled = albumWikiUrl != null,
+                                                            onClick = {
+                                                                if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
+                                                                close()
+                                                                albumWikiUrl?.let { wiki ->
+                                                                    try {
+                                                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(wiki)))
+                                                                    } catch (_: Exception) {
+                                                                        Toast.makeText(context, "Couldn't open Wikipedia", Toast.LENGTH_SHORT).show()
+                                                                    }
+                                                                }
+                                                            }
+                                                        )
+                                                    }
+                                                }
+                                            },
+                                            modifier = Modifier.morphAnchor(moreMenuAnchor)
+                                        ) {
+                                            Icon(Icons.Default.MoreVert, contentDescription = "More", tint = textColor, modifier = Modifier.size(22.dp))
                                         }
 
                                     // Save/unsave
