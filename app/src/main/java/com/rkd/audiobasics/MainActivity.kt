@@ -133,6 +133,7 @@ import com.rkd.audiobasics.ui.WallpaperResetPrompt
 import com.rkd.audiobasics.ui.PlayerOnboardingDialog
 import com.rkd.audiobasics.ui.SmartInputsDialog
 import com.rkd.audiobasics.utils.AudiobasicsLinks
+import com.rkd.audiobasics.utils.EasterEggUtils
 import com.rkd.audiobasics.ui.UpdaterScreen
 import com.rkd.audiobasics.ui.fetchLatestAppVersion
 import com.rkd.audiobasics.ui.resetAllCustomPlaylistScroll
@@ -215,8 +216,12 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestPermission()
     ) { }
 
+    // Which date easter eggs were on when this activity was created (see EasterEggUtils.stateKey).
+    private var eggStateAtCreate = 0
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        eggStateAtCreate = EasterEggUtils.stateKey()
 
         // The saved list positions live in memory, which survives the app being cleared from
         // recents while the player service keeps the process alive. A fresh start (not a
@@ -301,6 +306,16 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // The process can live for weeks (the live wallpaper keeps it alive), so the date easter eggs
+        // are checked here on every open instead of once at process start.
+        EasterEggUtils.applyAnniversaryIcon(this)
+        // If the activity stayed alive across midnight into or out of an egg day, recreate it so the
+        // fonts and player style are applied. Saved state restores the screen.
+        if (EasterEggUtils.stateKey() != eggStateAtCreate) recreate()
     }
 
     override fun onNewIntent(intent: Intent) {
