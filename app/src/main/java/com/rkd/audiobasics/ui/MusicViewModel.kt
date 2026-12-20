@@ -358,11 +358,12 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
     private val _logsEnabled = MutableStateFlow(prefs.getBoolean("logs_enabled", false))
     val logsEnabled: StateFlow<Boolean> = _logsEnabled
 
-    // Feb 22 anniversary easter egg (v1.0's launch date) — checked once per process, same
-    // as the app's other date-based easter egg (see EasterEggUtils / Type.kt's April Fools
-    // font swap). Consumers force the classic player face for the day on top of this, without
-    // touching the persisted newPlayerDesign preference below.
-    val isAnniversaryDay: Boolean = EasterEggUtils.isAnniversaryDay()
+    // Feb 22 anniversary easter egg (v1.0's launch date). Reads the date every time it is used, so it
+    // stays correct however long the process lives (see EasterEggUtils). Consumers force the classic
+    // player face for the day on top of this, without touching the persisted newPlayerDesign
+    // preference below.
+    val isAnniversaryDay: Boolean
+        get() = EasterEggUtils.isAnniversaryDay()
 
     // Fresh install vs. update, decided once on the first launch of a build that has this key and
     // then remembered. A first install has lastUpdateTime == firstInstallTime; anyone updating
