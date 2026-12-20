@@ -114,7 +114,7 @@ fun SongItem(
     // played fade to grayscale. Both ease over a short time, so a song change glides instead of snapping.
     val isQueueCurrent = isInQueue && isPlaying
     val coverSize by animateDpAsState(
-        targetValue = if (isQueueCurrent) 64.dp else 52.dp,
+        targetValue = if (isQueueCurrent) 80.dp else 52.dp,
         animationSpec = tween(250),
         label = "queueCoverSize"
     )

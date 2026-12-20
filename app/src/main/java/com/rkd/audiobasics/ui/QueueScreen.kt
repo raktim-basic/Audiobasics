@@ -263,7 +263,7 @@ fun QueueScreen(
                         val isPast = currentQueueIndex >= 0 && index < currentQueueIndex
                         // The red bar follows the cover as the current song grows and shrinks.
                         val barHeight by animateDpAsState(
-                            targetValue = if (isCurrentSong) 64.dp else 52.dp,
+                            targetValue = if (isCurrentSong) 80.dp else 52.dp,
                             animationSpec = tween(250),
                             label = "queueBarHeight"
                         )

@@ -23,7 +23,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -188,7 +193,7 @@ fun UpdaterScreen(
                 downloadPercent = null
                 Toast.makeText(
                     context,
-                    "Download failed. Try again, or use Update via GitHub",
+                    "Download failed. Try again, or use Update from GitHub",
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -241,10 +246,26 @@ fun UpdaterScreen(
         )
     }
 
-    Column(
+    // Pulling down checks for a new release (there is no check button). The check that runs when the
+    // screen opens shows the same indicator.
+    RefreshBox(
+        isRefreshing = isChecking,
+        onRefresh = {
+            scope.launch {
+                isChecking = true
+                release = fetchLatestRelease()
+                checked = true
+                isChecking = false
+            }
+        },
+        isDarkMode = isDarkMode,
         modifier = Modifier
             .fillMaxSize()
             .background(bodyColor)
+    ) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -317,45 +338,23 @@ fun UpdaterScreen(
 
         Spacer(Modifier.height(28.dp))
 
+        // Only while there is no result to show (the check hasn't succeeded yet, or failed): checking
+        // again is done by pulling the screen down.
+        if (!isChecking && (!checked || latestVersion == null)) {
+            Text(
+                text = "Pull down to refresh",
+                fontFamily = BodyFont,
+                fontSize = 13.sp,
+                color = subTextColor,
+                textAlign = TextAlign.Center
+            )
+        }
+
         Spacer(Modifier.height(36.dp))
 
-        Column(modifier = Modifier.padding(horizontal = 28.dp)) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(AppShapes.Small)
-                    .background(Color.Red)
-                    .clickable(enabled = !isChecking) {
-                        if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
-                        scope.launch {
-                            isChecking = true
-                            release = fetchLatestRelease()
-                            checked = true
-                            isChecking = false
-                        }
-                    }
-                    .padding(vertical = 16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                if (isChecking) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(22.dp),
-                        strokeWidth = 2.dp,
-                        color = Color.White
-                    )
-                } else {
-                    Text(
-                        text = "check for updates",
-                        fontFamily = BodyFont,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
-                        color = Color.White
-                    )
-                }
-            }
-
-            if (updateAvailable) {
-                Spacer(Modifier.height(12.dp))
+        // Both buttons only exist while an update is available.
+        if (updateAvailable) {
+            Column(modifier = Modifier.padding(horizontal = 28.dp)) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -369,7 +368,7 @@ fun UpdaterScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Download and update",
+                        text = "Update",
                         fontFamily = BodyFont,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
@@ -377,39 +376,58 @@ fun UpdaterScreen(
                     )
                 }
 
-                // Only shown while an update is available.
-                Spacer(Modifier.height(16.dp))
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                Spacer(Modifier.height(12.dp))
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(AppShapes.Small)
+                        .background(Color.Red)
+                        .clickable {
+                            if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
+                            showChangelog = true
+                        }
+                        .padding(vertical = 16.dp),
+                    contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "View changelogs",
                         fontFamily = BodyFont,
-                        fontSize = 14.sp,
-                        color = linkColor,
-                        textDecoration = TextDecoration.Underline,
-                        modifier = Modifier
-                            .clickable {
-                                if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
-                                showChangelog = true
-                            }
-                            .padding(vertical = 6.dp)
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        color = Color.White
                     )
-                    Text(
-                        text = "Update via GitHub",
-                        fontFamily = BodyFont,
-                        fontSize = 14.sp,
-                        color = linkColor,
-                        textDecoration = TextDecoration.Underline,
-                        modifier = Modifier
-                            .clickable {
+                }
+
+                Spacer(Modifier.height(20.dp))
+
+                Text(
+                    text = buildAnnotatedString {
+                        append("Facing problems? ")
+                        withLink(
+                            LinkAnnotation.Clickable(
+                                tag = "github",
+                                styles = TextLinkStyles(
+                                    style = SpanStyle(
+                                        color = linkColor,
+                                        textDecoration = TextDecoration.Underline
+                                    )
+                                )
+                            ) {
                                 if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                                 openReleasesPage()
                             }
-                            .padding(vertical = 6.dp)
-                    )
-                }
+                        ) {
+                            append("Update from GitHub")
+                        }
+                        append(".")
+                    },
+                    fontFamily = BodyFont,
+                    fontSize = 14.sp,
+                    color = subTextColor,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
 
@@ -452,4 +470,5 @@ fun UpdaterScreen(
         // Extra room at the bottom so the last line isn't hidden behind the mini player.
         Spacer(Modifier.height(140.dp))
     }
+    } // RefreshBox
 }
