@@ -42,7 +42,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.runtime.CompositionLocalProvider
+import com.rkd.audiobasics.ui.rememberEdgeHapticsOverscrollFactory
 import com.rkd.audiobasics.ui.LocalHapticsEnabled
 import com.rkd.audiobasics.ui.LocalNavigateGlobalSearch
 import com.rkd.audiobasics.ui.LocalNavigateHome
@@ -609,13 +611,18 @@ fun AudiobasicsApp(
             override val longPressTimeoutMillis: Long = 200L
         }
     }
+    // A tick when any vertical scroll reaches the top or bottom (see EdgeHaptics.kt). Provided here so
+    // it covers every screen and popup below.
+    val edgeHapticsOn by vm.hapticsEnabled.collectAsState()
+    val edgeOverscroll = rememberEdgeHapticsOverscrollFactory(edgeHapticsOn)
     CompositionLocalProvider(
         LocalMorphOverlay provides morphOverlay,
         LocalSongInfo provides openSongInfo,
         LocalPlayPulse provides playPulse,
         LocalStreamOnly provides streamOnly,
         LocalImmersiveText provides immersiveText,
-        LocalViewConfiguration provides appViewConfiguration
+        LocalViewConfiguration provides appViewConfiguration,
+        LocalOverscrollFactory provides edgeOverscroll
     ) {
 
     if (showStorageLow) {
