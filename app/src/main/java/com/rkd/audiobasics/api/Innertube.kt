@@ -2785,6 +2785,96 @@ object Innertube {
         }
     }
 
+    /** The page's canonical URL and its short description ("1973 studio album by Pink Floyd"), or
+     *  null if it isn't a real standard article. Used to check that a search hit really is the album. */
+    private fun wikipediaSummary(url: String): Pair<String, String>? {
+        return try {
+            val host = url.substringAfter("://").substringBefore("/")
+            if (!host.endsWith(".wikipedia.org")) return null
+            val rawTitle = url.substringAfter("/wiki/").substringBefore('#').substringBefore('?')
+            val title = java.net.URLDecoder.decode(rawTitle.replace("+", "%2B"), "UTF-8").replace(' ', '_')
+            val encoded = java.net.URLEncoder.encode(title, "UTF-8").replace("+", "%20")
+            val request = Request.Builder()
+                .url("https://$host/api/rest_v1/page/summary/$encoded")
+                .addHeader("User-Agent", "Audiobasics/3.2 (Android; album page wiki lookup)")
+                .build()
+            httpClient.newCall(request).execute().use { resp ->
+                if (!resp.isSuccessful) return null
+                val json = JSONObject(resp.body?.string() ?: return null)
+                if (json.optString("type") != "standard") return null
+                val page = json.optJSONObject("content_urls")?.optJSONObject("desktop")?.optString("page")
+                    ?.takeIf { it.isNotBlank() } ?: return null
+                page to json.optString("description")
+            }
+        } catch (e: Exception) {
+            Log.e("Innertube", "wikipediaSummary error: ${e.message}")
+            null
+        }
+    }
+
+    /** Drops trailing edition tags that Wikipedia titles don't carry: "(Deluxe Edition)", "[Remastered]",
+     *  "- Single", "- EP"... so "Currents (Deluxe)" still finds "Currents". */
+    private fun cleanAlbumTitle(title: String): String {
+        var t = title.trim()
+        val edition = Regex(
+            """\s*[\(\[][^\)\]]*(deluxe|remaster|expanded|edition|anniversary|bonus|version|explicit|clean)[^\)\]]*[\)\]]\s*$""",
+            RegexOption.IGNORE_CASE
+        )
+        while (true) {
+            val next = t.replace(edition, "").replace(Regex("""\s+-\s+(single|ep)\s*$""", RegexOption.IGNORE_CASE), "").trim()
+            if (next == t) break
+            t = next
+        }
+        return t
+    }
+
+    /** The album screen's Wiki item: searches English Wikipedia for the album and returns its page, or
+     *  null when no trustworthy page is found (the item is then shown grayed out).
+     *
+     *  A result is accepted only if its title (minus any "(… album)" disambiguator) matches the album
+     *  title exactly AND the page's own description calls it an album / EP / single / mixtape / soundtrack /
+     *  compilation by one of [artists]. That is what stops a common title like "Legend" from landing on an
+     *  unrelated article. With no artists (various-artists compilations) the artist check is skipped. */
+    suspend fun resolveAlbumWikipediaUrl(title: String, artists: List<String>): String? =
+        withContext(Dispatchers.IO) {
+            try {
+                val clean = cleanAlbumTitle(title)
+                if (clean.isBlank()) return@withContext null
+                val artistKeys = artists.map { normalizeForWikiMatch(it) }.filter { it.length >= 2 }
+                val query = "\"$clean\" " + (artists.firstOrNull() ?: "") + " album"
+                val url = "https://en.wikipedia.org/w/api.php?action=query&list=search&format=json" +
+                    "&srlimit=6&srsearch=" + java.net.URLEncoder.encode(query, "UTF-8")
+                val request = Request.Builder()
+                    .url(url)
+                    .addHeader("User-Agent", "Audiobasics/3.2 (Android; album page wiki lookup)")
+                    .build()
+                val body = httpClient.newCall(request).execute().use { it.body?.string() } ?: return@withContext null
+                val results = JSONObject(body).optJSONObject("query")?.optJSONArray("search") ?: return@withContext null
+                val wanted = normalizeForWikiMatch(clean)
+                val kinds = listOf("album", " ep ", "extended play", "single", "mixtape", "soundtrack", "compilation", "release")
+                for (i in 0 until results.length()) {
+                    val hit = results.optJSONObject(i) ?: continue
+                    val hitTitle = hit.optString("title")
+                    if (normalizeForWikiMatch(hitTitle) != wanted) continue
+                    val pageUrl = "https://en.wikipedia.org/wiki/" +
+                        java.net.URLEncoder.encode(hitTitle.replace(' ', '_'), "UTF-8").replace("+", "%20")
+                    val (canonical, description) = wikipediaSummary(pageUrl) ?: continue
+                    val desc = " ${description.lowercase()} "
+                    if (kinds.none { desc.contains(it) }) continue
+                    if (artistKeys.isNotEmpty()) {
+                        val descKey = normalizeForWikiMatch(description)
+                        val titleKey = hitTitle.lowercase().filter { it.isLetterOrDigit() }
+                        if (artistKeys.none { descKey.contains(it) || titleKey.contains(it) }) continue
+                    }
+                    return@withContext canonical
+                }
+                null
+            } catch (e: Exception) {
+                Log.e("Innertube", "resolveAlbumWikipediaUrl error: ${e.message}")
+                null
+            }
+        }
+
     // ── Search artist by name ─────────────────────────────────────────────────
     // "Kanye West" and "Madvillain" appearing to merge with "¥$"/"Madlib" turned out to be a
     // bug in our own search filter params (see searchArtists' `params` blob above) — it was
