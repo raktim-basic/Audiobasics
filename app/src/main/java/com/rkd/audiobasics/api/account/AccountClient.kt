@@ -167,14 +167,31 @@ internal object AccountClient {
             .post(body.toString().toRequestBody("application/json".toMediaTypeOrNull()))
             .build()
 
-        val (code, text) = try {
-            http.newCall(request).execute().use { response ->
-                response.code to response.body?.string().orEmpty()
+        // "browse" only reads, so it is safe to send again. Writes get one attempt, because a lost
+        // reply doesn't mean YouTube didn't apply the change.
+        val attempts = if (endpoint == "browse") 3 else 1
+        var attempt = 1
+        var reply: Pair<Int, String>? = null
+        while (reply == null) {
+            try {
+                reply = http.newCall(request).execute().use { response ->
+                    response.code to response.body?.string().orEmpty()
+                }
+            } catch (e: IOException) {
+                Timber.tag(TAG).w("$endpoint: network error (${e.javaClass.simpleName}: ${e.message}), attempt $attempt of $attempts")
+                if (attempt >= attempts) {
+                    return AccountResult.NetworkError(e.message ?: e.javaClass.simpleName)
+                }
+                try {
+                    Thread.sleep(1_000L * attempt)
+                } catch (_: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    return AccountResult.NetworkError("Interrupted")
+                }
+                attempt++
             }
-        } catch (e: IOException) {
-            Timber.tag(TAG).w("$endpoint: network error (${e.javaClass.simpleName})")
-            return AccountResult.NetworkError(e.message ?: e.javaClass.simpleName)
         }
+        val (code, text) = reply
 
         val json = try {
             if (text.isBlank()) null else JSONObject(text)
