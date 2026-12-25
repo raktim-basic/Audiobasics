@@ -29,6 +29,7 @@ class AudiobasicsApp : Application() {
 
         CipherDeobfuscator.initialize(this)
         AccountManager.init(this)
+        com.rkd.audiobasics.api.account.LibraryFlow.init(this)
         LibraryUpload.init(this)
         PlaylistAccess.init(this)
         EasterEggUtils.applyAnniversaryIcon(this)
