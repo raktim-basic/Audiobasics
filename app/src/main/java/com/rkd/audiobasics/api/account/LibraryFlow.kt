@@ -93,7 +93,7 @@ internal object CloudSnapshotFetcher {
 
     /** Reads the importable library. Ordinary unreadable entries fail the snapshot; the known
      * metadata-only generated-playlist response is intentionally omitted after its retry. */
-    fun fetch(session: AccountSession): AccountResult<CloudSnapshot> {
+    fun fetch(session: AccountSession, onProgress: (String) -> Unit = {}): AccountResult<CloudSnapshot> {
         val liked = when (val r = CloudLibrary.fetchLikedSongs(session)) {
             is AccountResult.Success -> r.value.items.distinctBy { it.song.id }
             else -> return r.asFailure()
@@ -121,7 +121,8 @@ internal object CloudSnapshotFetcher {
         // and YouTube's built-in lists. Each one's page says whether the account can edit it
         // (CloudPlaylist.owned); that decides which options the app offers, not whether it's shown.
         val playlists = ArrayList<CloudPlaylistData>()
-        for (p in tiles) {
+        for ((index, p) in tiles.withIndex()) {
+            onProgress("Reading playlist ${index + 1} of ${tiles.size}...")
             Thread.sleep(STEP_PAUSE_MS)
             val list = when (val r = CloudLibrary.fetchPlaylistSongs(session, p.id)) {
                 is AccountResult.Success -> r.value
@@ -243,6 +244,19 @@ internal object LibraryFlow {
     private val _state = MutableStateFlow<LibraryFlowState>(LibraryFlowState.Idle)
     val state: StateFlow<LibraryFlowState> = _state.asStateFlow()
 
+    private var appContext: android.content.Context? = null
+    private val _setupRunning = MutableStateFlow(false)
+    /** True while first-time setup is working; [SetupService] stays up as long as it is. */
+    val setupRunning: StateFlow<Boolean> = _setupRunning.asStateFlow()
+
+    fun init(context: android.content.Context) {
+        appContext = context.applicationContext
+    }
+
+    fun startForegroundService() {
+        appContext?.let { SetupService.start(it) }
+    }
+
     /** Closes a finished or failed message. A running operation can't be dismissed. */
     fun dismiss() {
         val s = _state.value
@@ -252,7 +266,7 @@ internal object LibraryFlow {
     }
 
     /** First contact with an account: read it, compare it with this device, ask if needed. */
-    fun begin(store: LocalLibraryStore) = launchExclusive {
+    fun begin(store: LocalLibraryStore) = launchExclusive(keepAlive = true) {
         val session = AccountManager.activeSession() ?: return@launchExclusive
         if (LibraryUpload.hasUnfinishedFor(session.profile.accountId)) {
             // This account already holds part of an upload that was started from this device.
@@ -283,7 +297,7 @@ internal object LibraryFlow {
      * again first, and if it no longer matches what the user was asked about, they're asked
      * again instead of acting on a stale answer.
      */
-    fun replaceLocalWithCloud(store: LocalLibraryStore, expectAccountEmpty: Boolean) = launchExclusive {
+    fun replaceLocalWithCloud(store: LocalLibraryStore, expectAccountEmpty: Boolean) = launchExclusive(keepAlive = true) {
         val session = AccountManager.activeSession() ?: return@launchExclusive
         _state.value = LibraryFlowState.Working("Reading your account...")
         val snapshot = fetchOrFail(session) ?: return@launchExclusive
@@ -312,7 +326,7 @@ internal object LibraryFlow {
      * (empty) account. The account is read again first; if it isn't empty any more, the user is
      * asked the right question instead. The upload itself runs in [LibraryUpload].
      */
-    fun beginUpload(store: LocalLibraryStore) = launchExclusive {
+    fun beginUpload(store: LocalLibraryStore) = launchExclusive(keepAlive = true) {
         val session = AccountManager.activeSession() ?: return@launchExclusive
         _state.value = LibraryFlowState.Working("Reading your account...")
         val snapshot = fetchOrFail(session) ?: return@launchExclusive
@@ -342,7 +356,7 @@ internal object LibraryFlow {
     fun syncNow(store: LocalLibraryStore) = launchExclusive {
         val session = AccountManager.activeSession() ?: return@launchExclusive
         _state.value = LibraryFlowState.Working("Reading your account...")
-        var snapshot = fetchOrFail(session) ?: return@launchExclusive
+        var snapshot = fetchOrFail(session, showProgress = false) ?: return@launchExclusive
 
         val local = store.counts()
         if (looksLikeMassRemoval(local, snapshot.counts)) {
@@ -351,7 +365,7 @@ internal object LibraryFlow {
             Timber.tag(TAG).w("Large change ($local -> ${snapshot.counts}); reading again before applying")
             _state.value = LibraryFlowState.Working("Double-checking a large change...")
             delay(1500)
-            val second = fetchOrFail(session) ?: return@launchExclusive
+            val second = fetchOrFail(session, showProgress = false) ?: return@launchExclusive
             if (!sameLibrary(snapshot, second)) {
                 Timber.tag(TAG).w("Two reads disagreed; nothing applied")
                 _state.value = LibraryFlowState.Failed(
@@ -499,8 +513,8 @@ internal object LibraryFlow {
     }
 
     /** The snapshot, or null after moving to a Failed state (nothing was changed). */
-    private suspend fun fetchOrFail(session: AccountSession): CloudSnapshot? {
-        val result = kotlinx.coroutines.withContext(Dispatchers.IO) { CloudSnapshotFetcher.fetch(session) }
+    private suspend fun fetchOrFail(session: AccountSession, showProgress: Boolean = true): CloudSnapshot? {
+        val result = kotlinx.coroutines.withContext(Dispatchers.IO) { CloudSnapshotFetcher.fetch(session) { if (showProgress) _state.value = LibraryFlowState.Working(it) } }
         return when (result) {
             is AccountResult.Success -> result.value
             is AccountResult.SessionExpired -> failed("Your session expired. Sign in again.")
@@ -550,8 +564,12 @@ internal object LibraryFlow {
             a.playlists.map { it.playlist.id } == b.playlists.map { it.playlist.id } &&
             a.preservedPlaylistIds == b.preservedPlaylistIds
 
-    private fun launchExclusive(block: suspend () -> Unit) {
+    private fun launchExclusive(keepAlive: Boolean = false, block: suspend () -> Unit) {
         if (!busy.compareAndSet(false, true)) return
+        if (keepAlive) {
+            _setupRunning.value = true
+            appContext?.let { SetupService.start(it) }
+        }
         scope.launch {
             try {
                 block()
@@ -560,6 +578,7 @@ internal object LibraryFlow {
                 _state.value = LibraryFlowState.Failed("Something went wrong. Nothing was changed.")
             } finally {
                 busy.set(false)
+                _setupRunning.value = false
             }
         }
     }

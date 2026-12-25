@@ -300,6 +300,7 @@ internal object LibraryUpload {
         consecutiveRefusals = 0
         backoffNote = null
         publish("Getting started")
+        LibraryFlow.startForegroundService()
         job = scope.launch {
             try {
                 runAll()
