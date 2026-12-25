@@ -196,7 +196,8 @@ fun DebugLogOverlay(logsEnabled: Boolean) {
                                     }
                                 else DebugLogCollector.exportText()
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                clipboard.setPrimaryClip(ClipData.newPlainText("AudiobasicsLogs", text))
+                                // Some clipboards cut long text off at the end, so keep the newest lines.
+                                clipboard.setPrimaryClip(ClipData.newPlainText("AudiobasicsLogs", text.takeLast(19_000)))
                             }
                         )
 
