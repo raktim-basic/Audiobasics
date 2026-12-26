@@ -1,5 +1,6 @@
 package com.rkd.audiobasics.ui
 
+import com.rkd.audiobasics.player.DownloadService
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -253,6 +254,15 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _cacheProgress = MutableStateFlow<Pair<Int, Int>?>(null)
     val cacheProgress: StateFlow<Pair<Int, Int>?> = _cacheProgress
+
+    // Any download, single or batch, keeps DownloadService running.
+    init {
+        viewModelScope.launch {
+            kotlinx.coroutines.flow.combine(_cachingSongIds, _cacheProgress) { ids, batch ->
+                if (ids.isEmpty() && batch == null) null else DownloadService.Status(batch)
+            }.collect { DownloadService.update(getApplication<Application>(), it) }
+        }
+    }
 
     // ── Saved albums ──────────────────────────────────────────────────────────
     private val _savedAlbums = MutableStateFlow<List<Album>>(loadSavedAlbums())
@@ -533,7 +543,6 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
             CacheManager.clearAllDownloads(app, keep)
             withContext(Dispatchers.Main) {
                 _cacheProgress.value = null
-                cancelCacheNotification()
                 _likedSongs.value = _likedSongs.value.map {
                     if (it.id in keep) it else it.copy(isCached = false, cacheFailed = false)
                 }
@@ -1641,11 +1650,9 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 if (uncached.isEmpty()) return@withLock
 
-                createCacheNotificationChannel()
                 val total = uncached.size
                 var done = 0
                 _cacheProgress.value = Pair(0, total)
-                updateCacheNotification(0, total)
                 try {
                     coroutineScope {
                         uncached.map { song ->
@@ -1653,14 +1660,12 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
                                 cacheSemaphore.withPermit { cacheSongSilently(song) }
                                 synchronized(this@MusicViewModel) { done++ }
                                 _cacheProgress.value = Pair(done, total)
-                                updateCacheNotification(done, total)
                             }
                         }.forEach { it.await() }
                     }
                 } finally {
                     _cacheProgress.value = null
                     refreshCacheSize()
-                    cancelCacheNotification()
                     if (_openPlaylistId.value != null) {
                         _openPlaylistSongs.value = playlistDao.getPlaylistSongs(_openPlaylistId.value!!)
                     }
@@ -1681,11 +1686,9 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         cacheAllJob = viewModelScope.launch {
-            createCacheNotificationChannel()
             val total = uncached.size
             var done = 0
             _cacheProgress.value = Pair(0, total)
-            updateCacheNotification(0, total)
             try {
                 coroutineScope {
                     uncached.map { song ->
@@ -1694,14 +1697,12 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
                             cacheSemaphore.withPermit { cacheSongSilently(song) }
                             synchronized(this@MusicViewModel) { done++ }
                             _cacheProgress.value = Pair(done, total)
-                            updateCacheNotification(done, total)
                         }
                     }.forEach { it.await() }
                 }
             } finally {
                 _cacheProgress.value = null
                 refreshCacheSize()
-                cancelCacheNotification()
                 Toast.makeText(getApplication(), "Download complete!", Toast.LENGTH_SHORT).show()
             }
         }
@@ -1801,11 +1802,9 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
                 return@launch
             }
             cacheAllJob = viewModelScope.launch {
-                createCacheNotificationChannel()
                 val total = uncached.size
                 var done = 0
                 _cacheProgress.value = Pair(0, total)
-                updateCacheNotification(0, total)
                 try {
                     coroutineScope {
                         uncached.map { song ->
@@ -1816,14 +1815,12 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
                                 cacheSemaphore.withPermit { cacheSongSilently(song) }
                                 synchronized(this@MusicViewModel) { done++ }
                                 _cacheProgress.value = Pair(done, total)
-                                updateCacheNotification(done, total)
                             }
                         }.forEach { it.await() }
                     }
                 } finally {
                     _cacheProgress.value = null
                     refreshCacheSize()
-                    cancelCacheNotification()
                     if (_openPlaylistId.value != null) {
                         _openPlaylistSongs.value = playlistDao.getPlaylistSongs(_openPlaylistId.value!!)
                     }
@@ -2760,36 +2757,6 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
         _cacheSize.value = CacheManager.getCacheSizeString(getApplication())
     }
 
-    private fun createCacheNotificationChannel() {
-        val channel = NotificationChannel(
-            "cache_channel", "Download Progress", NotificationManager.IMPORTANCE_LOW
-        )
-        (getApplication<Application>()
-            .getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
-            .createNotificationChannel(channel)
-    }
-
-    private fun updateCacheNotification(done: Int, total: Int) {
-        val percent = if (total > 0) ((done.toFloat() / total) * 100).toInt() else 0
-        val mgr = getApplication<Application>()
-            .getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val n = NotificationCompat.Builder(getApplication(), "cache_channel")
-            .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle("Downloading songs")
-            .setContentText("$done / $total ($percent%)")
-            .setProgress(total, done, false)
-            .setOngoing(true)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .build()
-        mgr.notify(1001, n)
-    }
-
-    private fun cancelCacheNotification() {
-        (getApplication<Application>()
-            .getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
-            .cancel(1001)
-    }
-
     // ─────────────────────────────────────────────────────────────────────────
     // Settings
     // ─────────────────────────────────────────────────────────────────────────
@@ -3347,6 +3314,8 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() {
+        // Downloads run in viewModelScope, so they end with it.
+        DownloadService.update(getApplication<Application>(), null)
         stopProgressTracking()
         syncJob?.cancel()
         cacheAllJob?.cancel()
