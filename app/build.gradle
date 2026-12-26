@@ -91,6 +91,8 @@ dependencies {
 
     implementation 'com.google.dagger:hilt-android:2.61'
     ksp 'com.google.dagger:hilt-compiler:2.61'
+    // Hilt 2.61 can't read Kotlin 2.5 metadata on its own. Remove once a newer Hilt can.
+    ksp 'org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0'
 
     implementation 'androidx.room:room-runtime:2.8.5'
     implementation 'androidx.room:room-ktx:2.8.5'
