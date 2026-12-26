@@ -100,6 +100,11 @@
             android:foregroundServiceType="dataSync" />
 
         <service
+            android:name=".player.DownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <service
             android:name=".player.MusicService"
             android:exported="true"
             android:foregroundServiceType="mediaPlayback">
