@@ -50,6 +50,8 @@ fun openAlbumArtWallpaperPicker(context: Context): Boolean {
  */
 @Composable
 fun WallpaperResetPrompt(isDarkMode: Boolean, hapticsEnabled: Boolean, context: Context) {
+    // Below Android 14 the wallpaper can't be inspected, so a reset can't be detected either.
+    if (!WallpaperStatus.detectionSupported) return
     var show by remember { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {

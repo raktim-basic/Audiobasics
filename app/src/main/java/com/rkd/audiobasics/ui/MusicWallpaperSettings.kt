@@ -1,6 +1,5 @@
 package com.rkd.audiobasics.ui
 
-import android.app.WallpaperManager
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.widget.Toast
@@ -66,12 +65,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Settings > Appearance > Music wallpaper: the on/off switch for the lock screen album art
- * wallpaper, and the fallback wallpaper (what shows when no music is playing / the app isn't
+ * Settings > Appearance > Music wallpaper: the on/off switch for the album art wallpaper
+ * (Android 14+; older versions get a plain "Set" button), and the fallback wallpaper (what shows when no music is playing / the app isn't
  * running) with a small preview beside it.
  *
- * The switch mirrors whether Audiobasics really is the lock screen wallpaper (re-checked every time
- * the app resumes). Turning it on opens the system live wallpaper picker, and once the wallpaper has
+ * The switch mirrors whether Audiobasics really is the home and/or lock screen wallpaper
+ * (re-checked every time the app resumes), and the subtitle says which. Turning it on opens the system live wallpaper picker, and once the wallpaper has
  * been applied and the user is back, the fallback question is asked. Turning it off puts the lock
  * screen back to the system wallpaper.
  */
@@ -86,7 +85,10 @@ fun MusicWallpaperSettings(
     val surfaceColor = if (isDarkMode) AmoledBlack else Color.White
     val scope = rememberCoroutineScope()
 
-    var wallpaperActive by remember { mutableStateOf(WallpaperStatus.isActive(context)) }
+    // Android 14+ can see where the wallpaper is applied; older versions can't, so they get a plain "Set" button.
+    val detectionSupported = WallpaperStatus.detectionSupported
+    var location by remember { mutableStateOf(WallpaperStatus.location(context)) }
+    val wallpaperActive = location != WallpaperStatus.Location.NONE
     // Set when the switch is turned on; consumed when the app is back from the system picker.
     var askFallbackAfterApply by rememberSaveable { mutableStateOf(false) }
     var showFallbackDialog by rememberSaveable { mutableStateOf(false) }
@@ -95,10 +97,11 @@ fun MusicWallpaperSettings(
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                wallpaperActive = WallpaperStatus.refresh(context)
+                val active = WallpaperStatus.refresh(context)
+                location = WallpaperStatus.location(context)
                 if (askFallbackAfterApply) {
                     askFallbackAfterApply = false
-                    if (wallpaperActive) {
+                    if (active) {
                         showFallbackDialog = true
                         // Asked now; only switching the wallpaper off by hand makes it ask again.
                         WallpaperStatus.setAskFallback(context, false)
@@ -161,71 +164,102 @@ fun MusicWallpaperSettings(
         )
     }
 
-    // ── 1. The switch ──
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(surfaceColor)
-            .padding(horizontal = 20.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(Icons.Default.Wallpaper, contentDescription = null, tint = textColor, modifier = Modifier.size(24.dp))
-        Spacer(Modifier.width(16.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            val settingWeight = animatedSettingWeight(wallpaperActive)
-            Text(
-                text = "Music wallpaper",
-                fontFamily = bodyFontAt(settingWeight),
-                fontWeight = FontWeight(settingWeight),
-                fontSize = 15.sp,
-                color = textColor
-            )
-            Text(
-                text = "Show the cover of the playing song on the lock screen",
-                fontFamily = bodyFontAt(settingWeight),
-                fontWeight = FontWeight(settingWeight),
-                fontSize = 12.sp,
-                color = subTextColor
+    // ── 1. The switch (Android 14+) or a plain "Set" button (older versions) ──
+    if (detectionSupported) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(surfaceColor)
+                .padding(horizontal = 20.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Default.Wallpaper, contentDescription = null, tint = textColor, modifier = Modifier.size(24.dp))
+            Spacer(Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                val settingWeight = animatedSettingWeight(wallpaperActive)
+                Text(
+                    text = "Music wallpaper",
+                    fontFamily = bodyFontAt(settingWeight),
+                    fontWeight = FontWeight(settingWeight),
+                    fontSize = 15.sp,
+                    color = textColor
+                )
+                Text(
+                    text = when (location) {
+                        WallpaperStatus.Location.BOTH -> "On home and lock screen"
+                        WallpaperStatus.Location.HOME -> "On home screen"
+                        WallpaperStatus.Location.LOCK -> "On lock screen"
+                        WallpaperStatus.Location.NONE -> "Show the cover of the playing song on your wallpaper"
+                    },
+                    fontFamily = bodyFontAt(settingWeight),
+                    fontWeight = FontWeight(settingWeight),
+                    fontSize = 12.sp,
+                    color = subTextColor
+                )
+            }
+            Switch(
+                checked = wallpaperActive,
+                onCheckedChange = { turnOn ->
+                    if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
+                    if (turnOn) {
+                        if (openAlbumArtWallpaperPicker(context)) {
+                            askFallbackAfterApply = WallpaperStatus.shouldAskFallback(context)
+                        } else {
+                            Toast.makeText(context, "Live wallpaper picker not available", Toast.LENGTH_SHORT).show()
+                        }
+                    } else {
+                        // Put the system wallpaper back on whichever screens show ours. The user chose
+                        // this, so the "your wallpaper was reset" announcement must not fire afterwards.
+                        val cleared = WallpaperStatus.turnOff(context)
+                        WallpaperStatus.dontRemindAgain(context)
+                        // Switched off by hand: the next time it is turned on, ask for a fallback again.
+                        WallpaperStatus.setAskFallback(context, true)
+                        location = WallpaperStatus.location(context)
+                        if (!cleared) {
+                            Toast.makeText(context, "Couldn't turn it off. Change the wallpaper in system settings", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                },
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = Color.White,
+                    checkedTrackColor = Color.Red,
+                    uncheckedThumbColor = Color.White,
+                    uncheckedTrackColor = Color.Gray
+                )
             )
         }
-        Switch(
-            checked = wallpaperActive,
-            onCheckedChange = { turnOn ->
-                if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
-                if (turnOn) {
-                    if (openAlbumArtWallpaperPicker(context)) {
-                        askFallbackAfterApply = WallpaperStatus.shouldAskFallback(context)
-                    } else {
+    } else {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(surfaceColor)
+                .clickable {
+                    if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
+                    if (!openAlbumArtWallpaperPicker(context)) {
                         Toast.makeText(context, "Live wallpaper picker not available", Toast.LENGTH_SHORT).show()
                     }
-                } else {
-                    // Put the lock screen back to the system wallpaper. The user chose this, so
-                    // the "your wallpaper was reset" announcement must not fire afterwards.
-                    val cleared = try {
-                        WallpaperManager.getInstance(context.applicationContext).clear(WallpaperManager.FLAG_LOCK)
-                        true
-                    } catch (_: Exception) {
-                        false
-                    }
-                    WallpaperStatus.dontRemindAgain(context)
-                    // Switched off by hand: the next time it is turned on, ask for a fallback again.
-                    WallpaperStatus.setAskFallback(context, true)
-                    wallpaperActive = WallpaperStatus.isActive(context)
-                    if (!cleared) {
-                        Toast.makeText(context, "Couldn't turn it off. Change the lock screen wallpaper in system settings", Toast.LENGTH_LONG).show()
-                    }
                 }
-            },
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
-                checkedTrackColor = Color.Red,
-                uncheckedThumbColor = Color.White,
-                uncheckedTrackColor = Color.Gray
-            )
-        )
+                .padding(horizontal = 20.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Default.Wallpaper, contentDescription = null, tint = textColor, modifier = Modifier.size(24.dp))
+            Spacer(Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = "Music wallpaper", fontFamily = BodyFont, fontSize = 15.sp, color = textColor)
+                Text(
+                    text = "Show the cover of the playing song on your wallpaper",
+                    fontFamily = BodyFont,
+                    fontSize = 12.sp,
+                    color = subTextColor
+                )
+            }
+            Text("Set", fontFamily = NothingFont, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color.Red)
+        }
     }
 
     // ── 2. Select fallback wallpaper, with a small preview beside it ──
+    // Without detection (below Android 14) the fallback is just a stored setting, always available.
+    val fallbackEnabled = wallpaperActive || !detectionSupported
     val revision by FallbackWallpaper.revision.collectAsState()
     val preview by produceState<ImageBitmap?>(initialValue = null, revision) {
         value = withContext(Dispatchers.IO) { loadFallbackPreview(context) }
@@ -234,8 +268,8 @@ fun MusicWallpaperSettings(
         modifier = Modifier
             .fillMaxWidth()
             .background(surfaceColor)
-            .alpha(if (wallpaperActive) 1f else 0.4f)
-            .clickable(enabled = wallpaperActive) {
+            .alpha(if (fallbackEnabled) 1f else 0.4f)
+            .clickable(enabled = fallbackEnabled) {
                 if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                 showFallbackDialog = true
             }
