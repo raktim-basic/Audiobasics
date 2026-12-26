@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -464,7 +465,7 @@ fun BackOnlyPill(
 
 /**
  * Queue screen: back, sleep timer (just the moon; while a timer runs it turns red and shows the
- * remaining time beside it, and the pill grows to fit) and repeat mode.
+ * remaining time beside it, and the pill grows to fit), repeat mode and shuffle.
  */
 @Composable
 fun QueueNavPill(
@@ -474,6 +475,7 @@ fun QueueNavPill(
     onBack: () -> Unit,
     onSleepTimer: () -> Unit,
     onToggleRepeat: () -> Unit,
+    onShuffle: () -> Unit,
     hapticsEnabled: Boolean,
     context: Context
 ) {
@@ -516,6 +518,14 @@ fun QueueNavPill(
             hapticsEnabled = hapticsEnabled,
             context = context,
             onClick = onToggleRepeat
+        )
+        PillIconButton(
+            icon = Icons.Default.Shuffle,
+            description = "Shuffle queue",
+            tint = iconColor,
+            hapticsEnabled = hapticsEnabled,
+            context = context,
+            onClick = onShuffle
         )
     }
 }

@@ -2,6 +2,7 @@ package com.rkd.audiobasics.ui
 
 import com.rkd.audiobasics.ui.theme.AmoledBlack
 import android.widget.Toast
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -27,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import com.rkd.audiobasics.data.Song
 import com.rkd.audiobasics.ui.theme.NothingFont
 import com.rkd.audiobasics.ui.theme.BodyFont
@@ -95,6 +97,11 @@ fun QueueScreen(
         liveQueue.clear()
         liveQueue.addAll(queue)
     }
+
+    // Shuffle: the rows fade out, the new order goes in while they are invisible, then fade back.
+    val scope = rememberCoroutineScope()
+    val listAlpha = remember { Animatable(1f) }
+    var shuffling by remember { mutableStateOf(false) }
 
     // Where the current song sits in the list as it is shown right now; everything before it is "past".
     val currentQueueIndex by remember {
@@ -187,6 +194,25 @@ fun QueueScreen(
                     }
                 },
                 onToggleRepeat = { vm.toggleRepeatMode() },
+                onShuffle = {
+                    // Ignored while a shuffle is still animating or a row is armed for reorder.
+                    if (!shuffling && draggingIndex == null && queue.size > 1) {
+                        shuffling = true
+                        scope.launch {
+                            try {
+                                listAlpha.animateTo(0f, tween(180))
+                                vm.shuffleQueue()?.let { shuffled ->
+                                    liveQueue.clear()
+                                    liveQueue.addAll(shuffled)
+                                    listState.scrollToItem(0)
+                                }
+                                listAlpha.animateTo(1f, tween(220))
+                            } finally {
+                                shuffling = false
+                            }
+                        }
+                    }
+                },
                 hapticsEnabled = hapticsEnabled,
                 context = context
             )
@@ -250,7 +276,9 @@ fun QueueScreen(
                 }
             } else {
                 LazyColumn(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .graphicsLayer { alpha = listAlpha.value },
                     state = listState
                 ) {
                     itemsIndexed(
@@ -275,7 +303,8 @@ fun QueueScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .animateItem()
+                                    // No slide animation during a shuffle, only the fade.
+                                    .then(if (shuffling) Modifier else Modifier.animateItem())
                                     .graphicsLayer {
                                         val s = if (isActivelyDragging) 1.02f else 1f
                                         scaleX = s
@@ -328,7 +357,7 @@ fun QueueScreen(
                                         // While any item is armed for reorder, taps must not change
                                         // playback — a press-and-release-without-moving can otherwise
                                         // race the drag gesture and fire this as a normal click.
-                                        if (draggingIndex == null) {
+                                        if (draggingIndex == null && !shuffling) {
                                             if (song.id != currentSong?.id) tappedSongId = song.id
                                             vm.playWithQueue(song, queue)
                                         }
