@@ -2306,7 +2306,7 @@ object Innertube {
                 val extractor = ServiceList.YouTube
                     .getStreamExtractor("https://www.youtube.com/watch?v=$videoId")
                 extractor.fetchPage()
-                for (item in extractor.relatedItems?.items ?: emptyList()) {
+                for (item in extractor.relatedItems?.getItems() ?: emptyList()) {
                     if (results.size >= limit) break
                     try {
                         if (item is org.schabi.newpipe.extractor.stream.StreamInfoItem) {
