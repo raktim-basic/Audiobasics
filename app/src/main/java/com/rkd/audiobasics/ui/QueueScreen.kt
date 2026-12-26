@@ -298,13 +298,14 @@ fun QueueScreen(
 
                         ReorderableItem(
                             state = reorderableState,
-                            key = song.id
+                            key = song.id,
+                            // The library slides rows into place by default; off during a shuffle
+                            // so the new order only fades in.
+                            animateItemModifier = if (shuffling) Modifier else Modifier.animateItem()
                         ) { isActivelyDragging ->
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    // No slide animation during a shuffle, only the fade.
-                                    .then(if (shuffling) Modifier else Modifier.animateItem())
                                     .graphicsLayer {
                                         val s = if (isActivelyDragging) 1.02f else 1f
                                         scaleX = s
