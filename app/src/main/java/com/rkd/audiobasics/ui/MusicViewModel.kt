@@ -1375,6 +1375,30 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
         controller?.moveMediaItem(fromIndex, toIndex)
     }
 
+    /**
+     * Shuffles the whole queue with the playing song moved to the top. The playing item is never
+     * removed or replaced, so playback carries on without a restart. Returns the new order, or
+     * null if there was nothing to shuffle.
+     */
+    fun shuffleQueue(): List<Song>? {
+        if (isResolvingPlayByUrl) return null
+        val ctrl = controller ?: return null
+        val songs = _queue.value
+        if (songs.size < 2) return null
+        val currentId = ctrl.currentMediaItem?.mediaId ?: return null
+        val current = songs.firstOrNull { it.id == currentId } ?: return null
+
+        val rest = songs.filter { it.id != currentId }.shuffled()
+        val restItems = rest.map { buildMediaItem(it, resolveUri(it)) }
+        val currentIndex = ctrl.currentMediaItemIndex
+        if (currentIndex > 0) ctrl.moveMediaItem(currentIndex, 0)
+        ctrl.replaceMediaItems(1, ctrl.mediaItemCount, restItems)
+
+        val shuffled = listOf(current) + rest
+        _queue.value = shuffled
+        return shuffled
+    }
+
     // Only "repeat list" wraps around the queue. With repeat off or repeat one, the first and
     // last songs are real ends, so say so instead of silently doing nothing (or looping).
     fun skipToNext() {
