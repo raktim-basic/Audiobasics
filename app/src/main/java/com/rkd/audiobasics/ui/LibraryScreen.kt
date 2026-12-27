@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import com.rkd.audiobasics.api.account.PlaylistAccess
 import com.rkd.audiobasics.data.db.PlaylistEntity
 import com.rkd.audiobasics.ui.theme.NothingFont
+import androidx.compose.material.icons.filled.LibraryMusic
 import com.rkd.audiobasics.ui.theme.BodyFont
 import com.rkd.audiobasics.ui.theme.animatedReorderWeight
 import com.rkd.audiobasics.ui.theme.animatedPulseWeight
@@ -142,14 +143,14 @@ fun LibraryScreen(
         derivedStateOf {
             if (totalItems <= 1) return@derivedStateOf 0f
             val max = listState.layoutInfo.visibleItemsInfo.maxOfOrNull { it.index } ?: 0
-            (max.toFloat() / totalItems).coerceIn(0f, 1f)
+            ((max - 1).toFloat() / totalItems).coerceIn(0f, 1f) // -1: the icon hero item
         }
     }
 
-    // Position of the first custom-playlist row within the LazyColumn: 1 sticky header +
+    // Position of the first custom-playlist row within the LazyColumn: icon hero + 1 sticky header +
     // Liked Songs + Saved Albums (both always shown when reorder is enabled, since it's only
     // enabled while unfiltered). Playlists can never be dragged above this boundary.
-    val playlistOffset = 1 + (if (showLiked) 1 else 0) + (if (showAlbums) 1 else 0)
+    val playlistOffset = 2 + (if (showLiked) 1 else 0) + (if (showAlbums) 1 else 0)
 
     var pendingReorder by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     val reorderableState = rememberReorderableLazyListState(listState) { from, to ->
@@ -208,6 +209,12 @@ fun LibraryScreen(
                 modifier = Modifier.weight(1f).fillMaxWidth()
             ) {
                 LazyColumn(modifier = Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = if (isSearching) FloatingBarClearance else 0.dp)) {
+                    item {
+                        CollapseWhileSearching(isSearching) {
+                            IconHero(Icons.Default.LibraryMusic, textColor, bgColor)
+                        }
+                    }
+
                     stickyHeader {
                         Column(
                             modifier = Modifier
@@ -224,30 +231,18 @@ fun LibraryScreen(
                                     .padding(horizontal = 20.dp, vertical = 24.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "Your Library",
-                                        fontFamily = NothingFont,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 22.sp,
-                                        color = textColor
-                                    )
-                                    if (draggingIndex != null) {
-                                        Text(
-                                            text = "Drag and drop",
-                                            fontFamily = BodyFont,
-                                            fontSize = 14.sp,
-                                            color = Color.Gray
-                                        )
-                                    } else if (cacheSize.isNotBlank()) {
-                                        Text(
-                                            text = cacheSize,
-                                            fontFamily = BodyFont,
-                                            fontSize = 14.sp,
-                                            color = Color.Gray
-                                        )
-                                    }
-                                }
+                                Text(
+                                    text = when {
+                                        draggingIndex != null -> "Drag and drop"
+                                        cacheSize.isNotBlank() -> "Your Library ($cacheSize)"
+                                        else -> "Your Library"
+                                    },
+                                    fontFamily = NothingFont,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 22.sp,
+                                    color = textColor,
+                                    modifier = Modifier.weight(1f)
+                                )
                                 // + button in header
                                 IconButton(onClick = {
                                     if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)

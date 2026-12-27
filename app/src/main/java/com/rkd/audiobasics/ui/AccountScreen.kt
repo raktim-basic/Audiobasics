@@ -106,7 +106,10 @@ internal fun AccountPage(
         }
     ) {
         Column(modifier = Modifier.fillMaxSize().background(bodyColor)) {
-            Column(modifier = Modifier.fillMaxWidth().background(bgColor)) {
+            // Everything scrolls, so a small / low-dpi screen can reach every row.
+            Column(modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState)) {
+            IconHero(Icons.Default.AccountCircle, textColor, bgColor)
+            Column(modifier = Modifier.fillMaxWidth().pinBelowHero(scrollState).background(bgColor)) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -124,8 +127,6 @@ internal fun AccountPage(
                 StaticDashedDivider(modifier = Modifier.fillMaxWidth(), isDarkMode = isDarkMode)
             }
 
-            // Everything under the header scrolls, so a small / low-dpi screen can reach Sync now and Log out.
-            Column(modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState)) {
             when (val current = state) {
                 is AccountState.LoggedOut -> {
                     SettingsRow(

@@ -212,6 +212,7 @@ fun SettingsScreen(
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun SettingsMainPage(
     vm: MusicViewModel,
@@ -249,6 +250,13 @@ private fun SettingsMainPage(
         }
     ) {
         Column(modifier = Modifier.fillMaxSize().background(bodyColor)) {
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                state = listState,
+                contentPadding = PaddingValues(bottom = 8.dp)
+            ) {
+                item { IconHero(Icons.Default.Settings, textColor, bgColor) }
+                stickyHeader {
           Column(modifier = Modifier.fillMaxWidth().background(bgColor)) {
             Row(
                 modifier = Modifier
@@ -308,12 +316,7 @@ private fun SettingsMainPage(
 
             StaticDashedDivider(modifier = Modifier.fillMaxWidth(), isDarkMode = isDarkMode)
           }
-
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                state = listState,
-                contentPadding = PaddingValues(vertical = 8.dp)
-            ) {
+                }
                 item {
                     SettingsRow(
                         isDarkMode = isDarkMode,
@@ -585,7 +588,10 @@ private fun AppearancePage(
         }
     ) {
         Column(modifier = Modifier.fillMaxSize().background(bodyColor)) {
-          Column(modifier = Modifier.fillMaxWidth().background(bgColor)) {
+            // Everything scrolls, so a small / low-dpi screen can reach every row.
+            Column(modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState)) {
+            IconHero(Icons.Default.Palette, textColor, bgColor)
+          Column(modifier = Modifier.fillMaxWidth().pinBelowHero(scrollState).background(bgColor)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -603,8 +609,6 @@ private fun AppearancePage(
 
             StaticDashedDivider(modifier = Modifier.fillMaxWidth(), isDarkMode = isDarkMode)
           }
-            // Everything under the header scrolls, so a small / low-dpi screen can reach every row.
-            Column(modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState)) {
 
             Column(
                 modifier = Modifier
@@ -995,7 +999,10 @@ private fun GeneralPage(
         }
     ) {
         Column(modifier = Modifier.fillMaxSize().background(bodyColor)) {
-          Column(modifier = Modifier.fillMaxWidth().background(bgColor)) {
+            // Everything scrolls, so a small / low-dpi screen can reach every row.
+            Column(modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState)) {
+            IconHero(Icons.Default.Settings, textColor, bgColor)
+          Column(modifier = Modifier.fillMaxWidth().pinBelowHero(scrollState).background(bgColor)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1013,8 +1020,6 @@ private fun GeneralPage(
 
             StaticDashedDivider(modifier = Modifier.fillMaxWidth(), isDarkMode = isDarkMode)
           }
-            // Everything under the header scrolls, so a small / low-dpi screen can reach every row.
-            Column(modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState)) {
 
             Row(
                 modifier = Modifier
@@ -1325,6 +1330,7 @@ private fun GeneralPage(
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun LibraryPage(
     vm: MusicViewModel,
@@ -1432,6 +1438,13 @@ private fun LibraryPage(
         }
     ) {
         Column(modifier = Modifier.fillMaxSize().background(bodyColor)) {
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                state = listState,
+                contentPadding = PaddingValues(bottom = 8.dp)
+            ) {
+                item { IconHero(Icons.Default.LibraryMusic, textColor, bgColor) }
+                stickyHeader {
           Column(modifier = Modifier.fillMaxWidth().background(bgColor)) {
             Row(
                 modifier = Modifier
@@ -1450,12 +1463,7 @@ private fun LibraryPage(
 
             StaticDashedDivider(modifier = Modifier.fillMaxWidth(), isDarkMode = isDarkMode)
           }
-
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                state = listState,
-                contentPadding = PaddingValues(vertical = 8.dp)
-            ) {
+                }
                 // Downloads (formerly the standalone "Downloads" settings page)
                 item {
                     SettingsRow(
