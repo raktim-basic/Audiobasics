@@ -5,22 +5,22 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.LinkAnnotation
@@ -42,6 +42,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.rkd.audiobasics.utils.AppUpdater
+import com.rkd.audiobasics.utils.UpdateHeaderImage
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
@@ -50,7 +51,7 @@ import com.rkd.audiobasics.ui.theme.BodyFont
 import com.rkd.audiobasics.utils.HapticUtils
 import com.rkd.audiobasics.ui.theme.AppShapes
 
-const val APP_CURRENT_VERSION = "3.2.8"
+const val APP_CURRENT_VERSION = "3.2.9"
 const val APP_UPDATE_APK_NAME = "Audiobasics.apk"
 const val APP_GITHUB_RELEASES_API =
     "https://api.github.com/repos/raktim-basic/Audiobasics/releases?per_page=5"
@@ -113,6 +114,8 @@ fun UpdaterScreen(
     val hapticsEnabled by vm.hapticsEnabled.collectAsState()
     val scope = rememberCoroutineScope()
 
+    val scrollState = rememberScrollState()
+
     var isChecking by remember { mutableStateOf(false) }
     var release by remember { mutableStateOf<AppRelease?>(null) }
     var checked by remember { mutableStateOf(false) }
@@ -148,6 +151,13 @@ fun UpdaterScreen(
         }
         isChecking = false
     }
+
+    // The saved picture shows at once; a newer one fades over it when it arrives.
+    var headerImage by remember { mutableStateOf(UpdateHeaderImage.saved(context)) }
+    suspend fun refreshHeaderImage() {
+        UpdateHeaderImage.refresh(context)?.let { headerImage = it }
+    }
+    LaunchedEffect(Unit) { refreshHeaderImage() }
 
     fun openReleasesPage() {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(APP_GITHUB_RELEASES_URL))
@@ -246,11 +256,30 @@ fun UpdaterScreen(
         )
     }
 
+    fun haptic() {
+        if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
+    }
+
+    val linkStyle = SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)
+
+    FloatingBarHost(
+        barAlignment = Alignment.BottomStart,
+        scrollState = scrollState,
+        bar = {
+            BackOnlyPill(
+                isDarkMode = isDarkMode,
+                onBack = onBack,
+                hapticsEnabled = hapticsEnabled,
+                context = context
+            )
+        }
+    ) {
     // Pulling down checks for a new release (there is no check button). The check that runs when the
     // screen opens shows the same indicator.
     RefreshBox(
         isRefreshing = isChecking,
         onRefresh = {
+            scope.launch { refreshHeaderImage() }
             scope.launch {
                 isChecking = true
                 release = fetchLatestRelease()
@@ -266,180 +295,168 @@ fun UpdaterScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(scrollState),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp, start = 4.dp)
-        ) {
-            IconButton(onClick = {
-                if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
-                onBack()
-            }) {
-                Icon(
-                    Icons.Default.ArrowBack,
-                    contentDescription = "Back",
-                    tint = textColor,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-        }
-
-        Spacer(Modifier.height(16.dp))
-
-        Text(
-            text = "Updater",
-            fontFamily = NothingFont,
-            fontWeight = FontWeight.Bold,
-            fontSize = 32.sp,
-            color = textColor
-        )
-
-        Spacer(Modifier.height(48.dp))
-
-        Text(
-            text = "Current app version : $APP_CURRENT_VERSION",
-            fontFamily = BodyFont,
-            fontWeight = FontWeight.Bold,
-            fontSize = 16.sp,
-            color = textColor
-        )
-
-        Spacer(Modifier.height(16.dp))
-
-        Text(
-            text = "Latest app version : ${
-                when {
-                    !checked -> "—"
-                    latestVersion != null -> latestVersion
-                    else -> "Error"
+        // Header picture with the version on it. Deliberately not tappable.
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            // The artwork is 1080 x 830; capped so it doesn't fill a wide or landscape screen.
+            val headerHeight = minOf(maxWidth * (830f / 1080f), 420.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(headerHeight),
+                contentAlignment = Alignment.Center
+            ) {
+                Crossfade(
+                    targetState = headerImage,
+                    animationSpec = tween(500),
+                    label = "updateHeader"
+                ) { image ->
+                    if (image == null) {
+                        // Only until the very first download.
+                        Box(Modifier.fillMaxSize().background(Color(0xFF5C2A3D)))
+                    } else {
+                        Image(
+                            bitmap = image,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                 }
-            }",
-            fontFamily = BodyFont,
-            fontWeight = FontWeight.Bold,
-            fontSize = 16.sp,
-            color = textColor
-        )
-
-        Spacer(Modifier.height(12.dp))
-
-        if (checked) {
-            Text(
-                text = if (updateAvailable) "An update is available. Update asap"
-                       else "You're currently running the absolute latest version",
-                fontFamily = BodyFont,
-                fontSize = 13.sp,
-                color = subTextColor,
-                textAlign = TextAlign.Center
-            )
-        }
-
-        Spacer(Modifier.height(28.dp))
-
-        // Only while there is no result to show (the check hasn't succeeded yet, or failed): checking
-        // again is done by pulling the screen down.
-        if (!isChecking && (!checked || latestVersion == null)) {
-            Text(
-                text = "Pull down to refresh",
-                fontFamily = BodyFont,
-                fontSize = 13.sp,
-                color = subTextColor,
-                textAlign = TextAlign.Center
-            )
-        }
-
-        Spacer(Modifier.height(36.dp))
-
-        // Both buttons only exist while an update is available.
-        if (updateAvailable) {
-            Column(modifier = Modifier.padding(horizontal = 28.dp)) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(AppShapes.Small)
-                        .background(Color.Red)
-                        .clickable {
-                            if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
-                            startUpdate()
-                        }
-                        .padding(vertical = 16.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "Update",
-                        fontFamily = BodyFont,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
-                        color = Color.White
-                    )
-                }
-
-                Spacer(Modifier.height(12.dp))
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(AppShapes.Small)
-                        .background(Color.Red)
-                        .clickable {
-                            if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
-                            showChangelog = true
-                        }
-                        .padding(vertical = 16.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "View changelogs",
-                        fontFamily = BodyFont,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
-                        color = Color.White
-                    )
-                }
-
-                Spacer(Modifier.height(20.dp))
+                // Same dim as the artist screen, so the text stays readable.
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
 
                 Text(
-                    text = buildAnnotatedString {
-                        append("Facing problems? ")
-                        withLink(
-                            LinkAnnotation.Clickable(
-                                tag = "github",
-                                styles = TextLinkStyles(
-                                    style = SpanStyle(
-                                        color = linkColor,
-                                        textDecoration = TextDecoration.Underline
-                                    )
-                                )
-                            ) {
-                                if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
-                                openReleasesPage()
-                            }
-                        ) {
-                            append("Update from GitHub")
-                        }
-                        append(".")
-                    },
-                    fontFamily = BodyFont,
-                    fontSize = 14.sp,
-                    color = subTextColor,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
+                    text = "v" + if (updateAvailable) latestVersion else APP_CURRENT_VERSION,
+                    fontFamily = NothingFont,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 40.sp,
+                    color = Color.White
                 )
+
+                if (updateAvailable) {
+                    Text(
+                        text = "Updating from v$APP_CURRENT_VERSION",
+                        fontFamily = NothingFont,
+                        fontSize = 14.sp,
+                        color = Color.White,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(start = 8.dp, bottom = 6.dp)
+                    )
+                }
             }
         }
 
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(20.dp))
 
+        val failed = !isChecking && (!checked || latestVersion == null)
         Text(
-            text = "we'll notify you if an update is available :D",
+            text = when {
+                updateAvailable -> "A new version is available. Update asap"
+                checked && latestVersion != null -> "You're on the absolute latest version"
+                failed -> "Couldn't check for updates"
+                else -> "Checking for updates\u2026"
+            },
             fontFamily = BodyFont,
-            fontSize = 12.sp,
-            color = subTextColor,
-            textAlign = TextAlign.Center
+            fontWeight = FontWeight.Bold,
+            fontSize = 16.sp,
+            color = textColor,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 20.dp)
         )
+
+        val subtitle = when {
+            updateAvailable -> null
+            checked && latestVersion != null -> "we'll notify you if an update is available :D"
+            failed -> "Pull down to refresh"
+            else -> null
+        }
+        if (subtitle != null) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = subtitle,
+                fontFamily = BodyFont,
+                fontSize = 14.sp,
+                color = subTextColor,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 20.dp)
+            )
+        }
+
+        // The button and links only exist while an update is available.
+        if (updateAvailable) {
+            Spacer(Modifier.height(16.dp))
+
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = 28.dp)
+                    .fillMaxWidth()
+                    .clip(AppShapes.Small)
+                    .background(Color.Red)
+                    .clickable {
+                        haptic()
+                        startUpdate()
+                    }
+                    .padding(vertical = 20.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Update",
+                    fontFamily = NothingFont,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 22.sp,
+                    color = Color.White
+                )
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            Text(
+                text = buildAnnotatedString {
+                    withLink(
+                        LinkAnnotation.Clickable(
+                            tag = "changelog",
+                            styles = TextLinkStyles(style = linkStyle)
+                        ) {
+                            haptic()
+                            showChangelog = true
+                        }
+                    ) {
+                        append("View changelogs")
+                    }
+                },
+                fontFamily = NothingFont,
+                fontSize = 15.sp
+            )
+
+            Spacer(Modifier.height(20.dp))
+
+            Text(
+                text = buildAnnotatedString {
+                    append("Facing problems? ")
+                    withLink(
+                        LinkAnnotation.Clickable(
+                            tag = "github",
+                            styles = TextLinkStyles(style = linkStyle)
+                        ) {
+                            haptic()
+                            openReleasesPage()
+                        }
+                    ) {
+                        append("Update from GitHub")
+                    }
+                    append(".")
+                },
+                fontFamily = BodyFont,
+                fontSize = 14.sp,
+                color = subTextColor,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 28.dp)
+            )
+        }
 
         Spacer(Modifier.height(32.dp))
 
@@ -471,4 +488,5 @@ fun UpdaterScreen(
         Spacer(Modifier.height(140.dp))
     }
     } // RefreshBox
+    } // FloatingBarHost
 }

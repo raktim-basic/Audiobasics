@@ -262,6 +262,22 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
                 if (ids.isEmpty() && batch == null) null else DownloadService.Status(batch)
             }.collect { DownloadService.update(getApplication<Application>(), it) }
         }
+        // The file is the truth: a liked song that is on disk is marked downloaded.
+        viewModelScope.launch {
+            kotlinx.coroutines.flow.combine(_likedSongs, _cachingSongIds) { songs, busy ->
+                songs.filter { (!it.isCached || it.cacheFailed) && it.id !in busy }
+            }.collect { stale ->
+                val found = withContext(Dispatchers.IO) {
+                    stale.filter { CacheManager.isCached(getApplication(), it.id) }.map { it.id }.toSet()
+                }
+                if (found.isNotEmpty()) {
+                    _likedSongs.value = _likedSongs.value.map {
+                        if (it.id in found) it.copy(isCached = true, cacheFailed = false) else it
+                    }
+                    saveLikedSongs()
+                }
+            }
+        }
     }
 
     // ── Saved albums ──────────────────────────────────────────────────────────
@@ -1267,6 +1283,72 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
         return null
     }
 
+    private var refreshingId: String? = null
+
+    /**
+     * "Refresh playback": switches to a fresh stream at once and, for a downloaded song,
+     * replaces the file. If that fails, playback returns to the old file.
+     */
+    fun refreshPlayback(song: Song) {
+        val app = getApplication<Application>()
+        fun toast(text: String) = Toast.makeText(app, text, Toast.LENGTH_SHORT).show()
+        if (refreshingId != null) return
+        val online = try {
+            app.getSystemService(android.net.ConnectivityManager::class.java).activeNetwork != null
+        } catch (e: SecurityException) {
+            true
+        }
+        // Offline: leave the old copy playing rather than cutting it off.
+        if (!online) return toast("Couldn't refresh")
+
+        fun reload(uri: String) {
+            val ctrl = controller ?: return
+            if (ctrl.currentMediaItem?.mediaId != song.id) return
+            val index = ctrl.currentMediaItemIndex
+            val position = ctrl.currentPosition.coerceAtLeast(0L)
+            ctrl.replaceMediaItem(index, buildMediaItem(song, uri))
+            ctrl.seekTo(index, position)
+            ctrl.prepare()
+        }
+
+        refreshingId = song.id
+        val replaceFile = !_streamOnly.value && CacheManager.isCached(app, song.id)
+        reload("https://www.youtube.com/watch?v=${song.id}&fallback=true")
+        viewModelScope.launch {
+            var ok = false
+            try {
+                ok = if (replaceFile) {
+                    _cachingSongIds.update { it + song.id }
+                    try {
+                        CacheManager.cacheSong(app, song, force = true) is CacheResult.Success
+                    } finally {
+                        _cachingSongIds.update { it - song.id }
+                    }
+                } else {
+                    // Nothing to save: succeeded once the new stream is ready to play.
+                    var waited = 0
+                    while (waited < 15_000 && controller?.playbackState != Player.STATE_READY) {
+                        delay(250)
+                        waited += 250
+                    }
+                    controller?.playbackState == Player.STATE_READY
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Refresh playback failed")
+            } finally {
+                refreshingId = null
+            }
+            // New file on success, the untouched old one on failure.
+            if (replaceFile) {
+                reload(resolveUri(song))
+                refreshCacheSize()
+            }
+            toast(if (ok) "Refresh successful" else "Couldn't refresh")
+        }
+    }
+
     private fun resolveUri(song: Song, forceFallback: Boolean = false): String {
         val cached = CacheManager.getCachedFilePath(getApplication(), song.id)
         return if (cached != null) "file://$cached"
@@ -1887,7 +1969,7 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
         if (song.albumId.isNotBlank()) {
             resolveAlbumInBackground(song.albumId, song.artist)
         }
-        _cachingSongIds.value = _cachingSongIds.value + song.id
+        _cachingSongIds.update { it + song.id }
         try {
             return try {
                 when (val result = CacheManager.cacheSong(getApplication(), song)) {
@@ -1916,7 +1998,7 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
                 false
             }
         } finally {
-            _cachingSongIds.value = _cachingSongIds.value - song.id
+            _cachingSongIds.update { it - song.id }
             // The song may have been removed from the library while it was downloading; its
             // file would otherwise stay on this device with nothing pointing at it.
             withContext(NonCancellable + Dispatchers.IO) {

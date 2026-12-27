@@ -190,7 +190,8 @@ fun SettingsScreen(
                 vm = vm,
                 isDarkMode = isDarkMode,
                 onBack = { if (loginFirst || accountFirst) onBack() else goBack(SettingsPage.Main) },
-                onNavigateLogin = { goTo(SettingsPage.Login) }
+                onNavigateLogin = { goTo(SettingsPage.Login) },
+                onNavigateLibrary = { goTo(SettingsPage.Library) }
             )
             is SettingsPage.Login -> LoginPage(
                 vm = vm,
@@ -212,6 +213,7 @@ fun SettingsScreen(
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun SettingsMainPage(
     vm: MusicViewModel,
@@ -249,6 +251,25 @@ private fun SettingsMainPage(
         }
     ) {
         Column(modifier = Modifier.fillMaxSize().background(bodyColor)) {
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                state = listState,
+                contentPadding = PaddingValues(bottom = 8.dp)
+            ) {
+                item {
+                    IconHero(Icons.Default.Settings, textColor, bgColor) {
+                        IconButton(
+                            onClick = {
+                                if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
+                                onNavigateDevTools()
+                            },
+                            modifier = if (logsEnabled) Modifier.padding(end = 80.dp) else Modifier
+                        ) {
+                            Icon(Icons.Default.MoreVert, contentDescription = "Dev tools", tint = textColor)
+                        }
+                    }
+                }
+                stickyHeader {
           Column(modifier = Modifier.fillMaxWidth().background(bgColor)) {
             Row(
                 modifier = Modifier
@@ -260,7 +281,7 @@ private fun SettingsMainPage(
                     text = "Settings",
                     fontFamily = NothingFont,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp,
+                    fontSize = 18.sp,
                     color = textColor,
                     modifier = Modifier.weight(1f)
                 )
@@ -291,29 +312,12 @@ private fun SettingsMainPage(
                             )
                         }
                     }
-                    IconButton(
-                        onClick = {
-                            if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
-                            onNavigateDevTools()
-                        }
-                    ) {
-                        Icon(
-                            Icons.Default.MoreVert,
-                            contentDescription = "Dev tools",
-                            tint = textColor
-                        )
-                    }
                 }
             }
 
             StaticDashedDivider(modifier = Modifier.fillMaxWidth(), isDarkMode = isDarkMode)
           }
-
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                state = listState,
-                contentPadding = PaddingValues(vertical = 8.dp)
-            ) {
+                }
                 item {
                     SettingsRow(
                         isDarkMode = isDarkMode,
@@ -585,7 +589,10 @@ private fun AppearancePage(
         }
     ) {
         Column(modifier = Modifier.fillMaxSize().background(bodyColor)) {
-          Column(modifier = Modifier.fillMaxWidth().background(bgColor)) {
+            // Everything scrolls, so a small / low-dpi screen can reach every row.
+            Column(modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState)) {
+            IconHero(Icons.Default.Palette, textColor, bgColor)
+          Column(modifier = Modifier.fillMaxWidth().pinBelowHero(scrollState).background(bgColor)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -596,15 +603,13 @@ private fun AppearancePage(
                     text = "Appearance",
                     fontFamily = NothingFont,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp,
+                    fontSize = 18.sp,
                     color = textColor
                 )
             }
 
             StaticDashedDivider(modifier = Modifier.fillMaxWidth(), isDarkMode = isDarkMode)
           }
-            // Everything under the header scrolls, so a small / low-dpi screen can reach every row.
-            Column(modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState)) {
 
             Column(
                 modifier = Modifier
@@ -995,7 +1000,10 @@ private fun GeneralPage(
         }
     ) {
         Column(modifier = Modifier.fillMaxSize().background(bodyColor)) {
-          Column(modifier = Modifier.fillMaxWidth().background(bgColor)) {
+            // Everything scrolls, so a small / low-dpi screen can reach every row.
+            Column(modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState)) {
+            IconHero(Icons.Default.Settings, textColor, bgColor)
+          Column(modifier = Modifier.fillMaxWidth().pinBelowHero(scrollState).background(bgColor)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1006,15 +1014,13 @@ private fun GeneralPage(
                     text = "General",
                     fontFamily = NothingFont,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp,
+                    fontSize = 18.sp,
                     color = textColor
                 )
             }
 
             StaticDashedDivider(modifier = Modifier.fillMaxWidth(), isDarkMode = isDarkMode)
           }
-            // Everything under the header scrolls, so a small / low-dpi screen can reach every row.
-            Column(modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState)) {
 
             Row(
                 modifier = Modifier
@@ -1325,6 +1331,7 @@ private fun GeneralPage(
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun LibraryPage(
     vm: MusicViewModel,
@@ -1432,6 +1439,13 @@ private fun LibraryPage(
         }
     ) {
         Column(modifier = Modifier.fillMaxSize().background(bodyColor)) {
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                state = listState,
+                contentPadding = PaddingValues(bottom = 8.dp)
+            ) {
+                item { IconHero(Icons.Default.LibraryMusic, textColor, bgColor) }
+                stickyHeader {
           Column(modifier = Modifier.fillMaxWidth().background(bgColor)) {
             Row(
                 modifier = Modifier
@@ -1443,19 +1457,14 @@ private fun LibraryPage(
                     text = "Library management",
                     fontFamily = NothingFont,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp,
+                    fontSize = 18.sp,
                     color = textColor
                 )
             }
 
             StaticDashedDivider(modifier = Modifier.fillMaxWidth(), isDarkMode = isDarkMode)
           }
-
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                state = listState,
-                contentPadding = PaddingValues(vertical = 8.dp)
-            ) {
+                }
                 // Downloads (formerly the standalone "Downloads" settings page)
                 item {
                     SettingsRow(

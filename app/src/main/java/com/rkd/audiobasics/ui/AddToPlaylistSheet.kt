@@ -45,8 +45,10 @@ fun AddToPlaylistSheet(
     val likedSongs by vm.likedSongs.collectAsState()
     val allCustomPlaylists by vm.customPlaylists.collectAsState()
     val access by PlaylistAccess.flags.collectAsState()
+    val hiddenIds by HiddenPlaylists.ids(context).collectAsState()
+    // Playlists hidden from the Library are left out here too.
     // Playlists someone else made (and YouTube's built-in lists) can't take new songs.
-    val customPlaylists = allCustomPlaylists.filter { !access.isReadOnly(it.cloudId) }
+    val customPlaylists = allCustomPlaylists.filter { !access.isReadOnly(it.cloudId) && it.id !in hiddenIds }
     // Changes currently waiting on the account; their rows show a spinner too.
     val cloudBusy by vm.cloudBusy.collectAsState()
     val scope = rememberCoroutineScope()

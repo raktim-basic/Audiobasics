@@ -1,6 +1,5 @@
 plugins {
     id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
     id 'org.jetbrains.kotlin.plugin.serialization'
     id 'org.jetbrains.kotlin.plugin.compose'
     id 'com.google.devtools.ksp'
@@ -9,14 +8,14 @@ plugins {
 
 android {
     namespace 'com.rkd.audiobasics'
-    compileSdk 36
+    compileSdk 37
 
     defaultConfig {
         applicationId 'com.rkd.audiobasics'
         minSdk 26
-        targetSdk 36
-        versionCode 30
-        versionName '3.2.8'
+        targetSdk 37
+        versionCode 31
+        versionName '3.2.9'
     }
 
     signingConfigs {
@@ -44,10 +43,6 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
         coreLibraryDesugaringEnabled true
-    }
-
-    kotlinOptions {
-        jvmTarget = '17'
     }
 
     buildFeatures {
@@ -92,14 +87,16 @@ dependencies {
 
     implementation 'sh.calvin.reorderable:reorderable:3.1.0'
 
-    implementation 'com.github.TeamNewPipe:NewPipeExtractor:v0.27.1'
+    implementation 'com.github.TeamNewPipe:NewPipeExtractor:v0.27.2'
 
-    implementation 'com.google.dagger:hilt-android:2.57.1'
-    ksp 'com.google.dagger:hilt-compiler:2.57.1'
+    implementation 'com.google.dagger:hilt-android:2.61'
+    ksp 'com.google.dagger:hilt-compiler:2.61'
+    // Hilt 2.61 can't read Kotlin 2.5 metadata on its own. Remove once a newer Hilt can.
+    ksp 'org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0'
 
-    implementation 'androidx.room:room-runtime:2.7.0'
-    implementation 'androidx.room:room-ktx:2.7.0'
-    ksp 'androidx.room:room-compiler:2.7.0'
+    implementation 'androidx.room:room-runtime:2.8.5'
+    implementation 'androidx.room:room-ktx:2.8.5'
+    ksp 'androidx.room:room-compiler:2.8.5'
 
     implementation 'com.jakewharton.timber:timber:5.0.1'
 

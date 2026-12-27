@@ -31,7 +31,7 @@ import com.rkd.audiobasics.ui.theme.NothingFont
 import com.rkd.audiobasics.ui.theme.BodyFont
 import com.rkd.audiobasics.ui.theme.AppShapes
 
-private const val NEWPIPE_CURRENT = "v0.27.1"
+private const val NEWPIPE_CURRENT = "v0.27.2"
 private const val YTM_CURRENT = "1.20261018.16.00"
 
 private const val NEWPIPE_REPO = "https://github.com/TeamNewPipe/NewPipeExtractor"

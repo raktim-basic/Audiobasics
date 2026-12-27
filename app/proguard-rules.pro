@@ -50,7 +50,7 @@
 #    deobfuscation path. Required by NewPipeExtractor's own docs even
 #    though Audiobasics also has its own WebView-based cipher solver.
 -keep class org.mozilla.javascript.** { *; }
--keep class org.mozilla.classfile.ClassFileWriter
+-keep class org.mozilla.classfile.ClassFileWriter { *; }
 -dontwarn org.mozilla.javascript.tools.**
 
 # Rhino's optional javax.script (JSR-223) bridge references JDK classes

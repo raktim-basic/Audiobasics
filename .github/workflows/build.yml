@@ -18,6 +18,8 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '9.9.4'
 
       - name: Decode keystore
         run: |
