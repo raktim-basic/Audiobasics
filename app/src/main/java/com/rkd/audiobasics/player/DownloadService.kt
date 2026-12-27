@@ -54,7 +54,9 @@ class DownloadService : Service() {
         }
         watcher?.cancel()
         watcher = scope.launch {
-            status.collectLatest { current ->
+            kotlinx.coroutines.flow.combine(
+                status, com.rkd.audiobasics.cache.CacheManager.progress
+            ) { current, _ -> current }.collectLatest { current ->
                 if (current != null) {
                     manager.notify(ID, notification(current))
                 } else {
@@ -91,9 +93,16 @@ class DownloadService : Service() {
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-        current?.batch?.let { (done, total) ->
-            val percent = if (total > 0) done * 100 / total else 0
-            builder.setContentText("$done / $total ($percent%)").setProgress(total, done, false)
+        val song = com.rkd.audiobasics.cache.CacheManager.progress.value.values.firstOrNull()
+        val batch = current?.batch
+        if (batch != null && batch.second > 1) {
+            val (done, total) = batch
+            builder.setContentText(listOfNotNull("$done / $total", song?.first).joinToString(" · "))
+                .setProgress(total, done, false)
+        } else if (song != null) {
+            val (title, percent) = song
+            builder.setContentText(if (percent < 0) title else "$title · $percent%")
+                .setProgress(100, percent.coerceAtLeast(0), percent < 0)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
