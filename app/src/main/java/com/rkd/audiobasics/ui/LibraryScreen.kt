@@ -19,6 +19,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
@@ -238,6 +240,8 @@ fun LibraryScreen(
                                             MorphMenuColumn {
                                                 MorphMenuItem(
                                                     text = "View hidden playlists",
+                                                    leadingIcon = Icons.Default.Visibility,
+                                                    iconTint = textColor,
                                                     onClick = {
                                                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                                                         close()
@@ -449,9 +453,9 @@ fun LibraryScreen(
 
     if (showHidden) {
         val hidden = customPlaylists.filter { it.id in hiddenIds }
-        AlertDialog(
+        MorphAlertDialog(
             onDismissRequest = { showHidden = false },
-            containerColor = surfaceColor,
+            isDarkMode = isDarkMode,
             title = { Text("Hidden playlists", fontFamily = NothingFont, fontSize = 18.sp, color = textColor) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -466,13 +470,13 @@ fun LibraryScreen(
                             TextButton(onClick = {
                                 if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                                 HiddenPlaylists.setHidden(context, playlist.id, false)
-                            }) { Text("Unhide", color = textColor) }
+                            }) { Text("Unhide", fontFamily = NothingFont, color = textColor) }
                         }
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showHidden = false }) { Text("Close", color = textColor) }
+                TextButton(onClick = { showHidden = false }) { Text("Close", fontFamily = NothingFont, color = textColor) }
             }
         )
     }
@@ -613,6 +617,8 @@ private fun LibraryRow(
                             if (onHide != null) {
                                 MorphMenuItem(
                                     text = "Hide",
+                                    leadingIcon = Icons.Default.VisibilityOff,
+                                    iconTint = textColor,
                                     onClick = {
                                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                                         close(); onHide.invoke()

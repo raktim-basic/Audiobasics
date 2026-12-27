@@ -63,7 +63,8 @@ internal fun AccountPage(
     vm: MusicViewModel,
     isDarkMode: Boolean,
     onBack: () -> Unit,
-    onNavigateLogin: () -> Unit
+    onNavigateLogin: () -> Unit,
+    onNavigateLibrary: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -237,7 +238,7 @@ internal fun AccountPage(
         }
     }
 
-    LibraryFlowHost(vm = vm, isDarkMode = isDarkMode)
+    LibraryFlowHost(vm = vm, isDarkMode = isDarkMode, onDownloadLibrary = onNavigateLibrary)
 
     if (showLogoutConfirm) {
         if (askAboutLibrary) {

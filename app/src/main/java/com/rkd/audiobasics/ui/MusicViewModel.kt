@@ -1887,7 +1887,7 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
         if (song.albumId.isNotBlank()) {
             resolveAlbumInBackground(song.albumId, song.artist)
         }
-        _cachingSongIds.value = _cachingSongIds.value + song.id
+        _cachingSongIds.update { it + song.id }
         try {
             return try {
                 when (val result = CacheManager.cacheSong(getApplication(), song)) {
@@ -1916,7 +1916,7 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
                 false
             }
         } finally {
-            _cachingSongIds.value = _cachingSongIds.value - song.id
+            _cachingSongIds.update { it - song.id }
             // The song may have been removed from the library while it was downloading; its
             // file would otherwise stay on this device with nothing pointing at it.
             withContext(NonCancellable + Dispatchers.IO) {

@@ -190,7 +190,8 @@ fun SettingsScreen(
                 vm = vm,
                 isDarkMode = isDarkMode,
                 onBack = { if (loginFirst || accountFirst) onBack() else goBack(SettingsPage.Main) },
-                onNavigateLogin = { goTo(SettingsPage.Login) }
+                onNavigateLogin = { goTo(SettingsPage.Login) },
+                onNavigateLibrary = { goTo(SettingsPage.Library) }
             )
             is SettingsPage.Login -> LoginPage(
                 vm = vm,

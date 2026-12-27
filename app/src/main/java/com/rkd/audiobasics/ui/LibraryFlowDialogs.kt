@@ -166,7 +166,8 @@ private fun LibraryCounts.describe(): String =
  * answer is explicit about what it does.
  */
 @Composable
-internal fun LibraryFlowHost(vm: MusicViewModel, isDarkMode: Boolean) {
+internal fun LibraryFlowHost(vm: MusicViewModel, isDarkMode: Boolean, onDownloadLibrary: () -> Unit) {
+    val streamOnly by vm.streamOnly.collectAsState()
     val state by LibraryFlow.state.collectAsState()
     val store = remember(vm) { VmLibraryStore(vm) }
 
@@ -285,7 +286,16 @@ internal fun LibraryFlowHost(vm: MusicViewModel, isDarkMode: Boolean) {
                 TextButton(onClick = { LibraryFlow.dismiss() }) {
                     Text("Close", fontFamily = NothingFont, color = textColor)
                 }
-            }
+            },
+            // Nothing is ever saved in stream-only mode, so there is nothing to offer.
+            dismissButton = if (streamOnly) null else ({
+                TextButton(onClick = {
+                    LibraryFlow.dismiss()
+                    onDownloadLibrary()
+                }) {
+                    Text("Download library", fontFamily = NothingFont, color = textColor)
+                }
+            })
         )
     }
 }
