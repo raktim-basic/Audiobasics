@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.QueueMusic
@@ -974,6 +975,15 @@ internal fun rememberOverflowMenuOpener(
                                 )
                             }
                         }
+                    }
+                )
+                MorphMenuItem(
+                    text = "Refresh playback",
+                    leadingIcon = Icons.Default.Refresh,
+                    onClick = {
+                        if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
+                        close()
+                        song?.let { vm.refreshPlayback(it) }
                     }
                 )
                 MorphMenuItem(
