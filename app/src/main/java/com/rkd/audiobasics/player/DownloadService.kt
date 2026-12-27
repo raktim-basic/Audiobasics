@@ -60,6 +60,9 @@ class DownloadService : Service() {
                 } else {
                     // A short wait, so back-to-back downloads don't restart the service.
                     delay(3_000)
+                    // Take the notification down ourselves rather than relying on the stop.
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    manager.cancel(ID)
                     stopSelf()
                 }
             }
@@ -73,6 +76,7 @@ class DownloadService : Service() {
 
     override fun onDestroy() {
         scope.cancel()
+        getSystemService(NotificationManager::class.java).cancel(ID)
         wakeLock?.let { if (it.isHeld) it.release() }
         super.onDestroy()
     }
