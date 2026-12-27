@@ -25,16 +25,28 @@ private val HeroHeight = TopGap + IconSize + BottomGap
 
 /** The big icon above a screen's title. It scrolls away; the title below it stays. */
 @Composable
-fun IconHero(icon: ImageVector, tint: Color, background: Color) {
+fun IconHero(
+    icon: ImageVector,
+    tint: Color,
+    background: Color,
+    // Optional button in the top-right corner; it scrolls away with the icon.
+    corner: (@Composable () -> Unit)? = null
+) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(HeroHeight)
             .background(background)
-            .padding(top = TopGap, bottom = BottomGap),
-        contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(IconSize))
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = TopGap).size(IconSize)
+        )
+        if (corner != null) {
+            Box(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 16.dp)) { corner() }
+        }
     }
 }
 

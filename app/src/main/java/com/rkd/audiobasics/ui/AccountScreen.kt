@@ -120,7 +120,7 @@ internal fun AccountPage(
                         text = "Account",
                         fontFamily = NothingFont,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 24.sp,
+                        fontSize = 18.sp,
                         color = textColor
                     )
                 }

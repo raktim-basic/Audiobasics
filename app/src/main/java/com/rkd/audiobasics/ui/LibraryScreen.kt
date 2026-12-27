@@ -6,6 +6,8 @@ import com.rkd.audiobasics.ui.theme.trackWeightWindow
 import com.rkd.audiobasics.ui.theme.AmoledBlack
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -114,10 +116,16 @@ fun LibraryScreen(
         }
     }
 
+    val hiddenIds by HiddenPlaylists.ids(context).collectAsState()
+    val visibleCustom = remember(customPlaylists, hiddenIds) {
+        customPlaylists.filter { it.id !in hiddenIds }
+    }
+    var showHidden by remember { mutableStateOf(false) }
+
     // Filter: custom playlists by name; fixed rows always shown unless filtered out
-    val filteredCustom = remember(customPlaylists, searchQuery) {
-        if (searchQuery.isBlank()) customPlaylists
-        else customPlaylists.filter { it.name.contains(searchQuery, ignoreCase = true) }
+    val filteredCustom = remember(visibleCustom, searchQuery) {
+        if (searchQuery.isBlank()) visibleCustom
+        else visibleCustom.filter { it.name.contains(searchQuery, ignoreCase = true) }
     }
     val showLiked = searchQuery.isBlank() || "liked songs".contains(searchQuery, ignoreCase = true)
     val showAlbums = searchQuery.isBlank() || "saved albums".contains(searchQuery, ignoreCase = true)
@@ -130,10 +138,10 @@ fun LibraryScreen(
     // Local, live-editable copy of the custom playlists, mirroring QueueScreen's pattern:
     // dragging an armed row reorders this list instantly, and it's committed to the
     // ViewModel/DB only once the finger lifts.
-    val livePlaylists = remember { mutableStateListOf<PlaylistEntity>().apply { addAll(customPlaylists) } }
-    LaunchedEffect(customPlaylists) {
+    val livePlaylists = remember { mutableStateListOf<PlaylistEntity>().apply { addAll(visibleCustom) } }
+    LaunchedEffect(visibleCustom) {
         livePlaylists.clear()
-        livePlaylists.addAll(customPlaylists)
+        livePlaylists.addAll(visibleCustom)
     }
 
     val totalItems = remember(showLiked, showAlbums, filteredCustom) {
@@ -166,7 +174,12 @@ fun LibraryScreen(
     LaunchedEffect(reorderableState.isAnyItemDragging) {
         if (!reorderableState.isAnyItemDragging) {
             pendingReorder?.let { (from, to) ->
-                if (from != to) vm.reorderPlaylists(from, to)
+                if (from != to) {
+                    // Rows are numbered without the hidden playlists; the database counts them.
+                    val fullFrom = customPlaylists.indexOfFirst { it.id == visibleCustom.getOrNull(from)?.id }
+                    val fullTo = customPlaylists.indexOfFirst { it.id == visibleCustom.getOrNull(to)?.id }
+                    vm.reorderPlaylists(fullFrom, fullTo)
+                }
             }
             pendingReorder = null
             draggingIndex = null
@@ -211,7 +224,34 @@ fun LibraryScreen(
                 LazyColumn(modifier = Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = if (isSearching) FloatingBarClearance else 0.dp)) {
                     item {
                         CollapseWhileSearching(isSearching) {
-                            IconHero(Icons.Default.LibraryMusic, textColor, bgColor)
+                            IconHero(Icons.Default.LibraryMusic, textColor, bgColor) {
+                                val overlay = LocalMorphOverlay.current
+                                val anchor = rememberMorphAnchor()
+                                IconButton(
+                                    onClick = {
+                                        if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
+                                        overlay.show(
+                                            anchor = anchor.bounds(),
+                                            placement = MorphPlacement.Anchored,
+                                            onDismissRequest = {}
+                                        ) { close ->
+                                            MorphMenuColumn {
+                                                MorphMenuItem(
+                                                    text = "View hidden playlists",
+                                                    onClick = {
+                                                        if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
+                                                        close()
+                                                        showHidden = true
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.morphAnchor(anchor)
+                                ) {
+                                    Icon(Icons.Default.MoreVert, contentDescription = "Library options", tint = textColor)
+                                }
+                            }
                         }
                     }
 
@@ -239,7 +279,7 @@ fun LibraryScreen(
                                     },
                                     fontFamily = NothingFont,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 22.sp,
+                                    fontSize = 18.sp,
                                     color = textColor,
                                     modifier = Modifier.weight(1f)
                                 )
@@ -368,6 +408,7 @@ fun LibraryScreen(
                                             }
                                         },
                                         onRename = if (access.isReadOnly(playlist.cloudId)) null else ({ renameTarget = playlist }),
+                                        onHide = { draggingIndex = null; HiddenPlaylists.setHidden(context, playlist.id, true) },
                                         onDelete = if (access.isSpecial(playlist.cloudId)) null else ({ deleteTarget = playlist }),
                                         deleteLabel = if (access.isReadOnly(playlist.cloudId)) "Remove" else "Delete",
                                         isDragging = armed,
@@ -393,6 +434,7 @@ fun LibraryScreen(
                                     onNavigatePlaylist(playlist)
                                 },
                                 onRename = if (access.isReadOnly(playlist.cloudId)) null else ({ renameTarget = playlist }),
+                                onHide = { draggingIndex = null; HiddenPlaylists.setHidden(context, playlist.id, true) },
                                 onDelete = if (access.isSpecial(playlist.cloudId)) null else ({ deleteTarget = playlist }),
                                 deleteLabel = if (access.isReadOnly(playlist.cloudId)) "Remove" else "Delete"
                             )
@@ -403,6 +445,36 @@ fun LibraryScreen(
 
 
         }
+    }
+
+    if (showHidden) {
+        val hidden = customPlaylists.filter { it.id in hiddenIds }
+        AlertDialog(
+            onDismissRequest = { showHidden = false },
+            containerColor = surfaceColor,
+            title = { Text("Hidden playlists", fontFamily = NothingFont, fontSize = 18.sp, color = textColor) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    if (hidden.isEmpty()) Text("Nothing hidden", color = subTextColor)
+                    hidden.forEach { playlist ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "${playlist.emoji}  ${playlist.name}",
+                                color = textColor,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(onClick = {
+                                if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
+                                HiddenPlaylists.setHidden(context, playlist.id, false)
+                            }) { Text("Unhide", color = textColor) }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showHidden = false }) { Text("Close", color = textColor) }
+            }
+        )
     }
 
     if (showCreateDialog) {
@@ -448,6 +520,7 @@ private fun LibraryRow(
     onClick: () -> Unit,
     onRename: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
+    onHide: (() -> Unit)? = null,
     deleteLabel: String = "Delete",
     isDragging: Boolean = false,
     // True while any row in the list is picked up for reordering (this one or another).
@@ -534,6 +607,15 @@ private fun LibraryRow(
                                     onClick = {
                                         if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
                                         close(); onReorder.invoke()
+                                    }
+                                )
+                            }
+                            if (onHide != null) {
+                                MorphMenuItem(
+                                    text = "Hide",
+                                    onClick = {
+                                        if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
+                                        close(); onHide.invoke()
                                     }
                                 )
                             }

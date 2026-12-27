@@ -255,7 +255,19 @@ private fun SettingsMainPage(
                 state = listState,
                 contentPadding = PaddingValues(bottom = 8.dp)
             ) {
-                item { IconHero(Icons.Default.Settings, textColor, bgColor) }
+                item {
+                    IconHero(Icons.Default.Settings, textColor, bgColor) {
+                        IconButton(
+                            onClick = {
+                                if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
+                                onNavigateDevTools()
+                            },
+                            modifier = if (logsEnabled) Modifier.padding(end = 80.dp) else Modifier
+                        ) {
+                            Icon(Icons.Default.MoreVert, contentDescription = "Dev tools", tint = textColor)
+                        }
+                    }
+                }
                 stickyHeader {
           Column(modifier = Modifier.fillMaxWidth().background(bgColor)) {
             Row(
@@ -268,7 +280,7 @@ private fun SettingsMainPage(
                     text = "Settings",
                     fontFamily = NothingFont,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp,
+                    fontSize = 18.sp,
                     color = textColor,
                     modifier = Modifier.weight(1f)
                 )
@@ -298,18 +310,6 @@ private fun SettingsMainPage(
                                 tint = textColor
                             )
                         }
-                    }
-                    IconButton(
-                        onClick = {
-                            if (hapticsEnabled) HapticUtils.performSubtleHaptic(context)
-                            onNavigateDevTools()
-                        }
-                    ) {
-                        Icon(
-                            Icons.Default.MoreVert,
-                            contentDescription = "Dev tools",
-                            tint = textColor
-                        )
                     }
                 }
             }
@@ -602,7 +602,7 @@ private fun AppearancePage(
                     text = "Appearance",
                     fontFamily = NothingFont,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp,
+                    fontSize = 18.sp,
                     color = textColor
                 )
             }
@@ -1013,7 +1013,7 @@ private fun GeneralPage(
                     text = "General",
                     fontFamily = NothingFont,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp,
+                    fontSize = 18.sp,
                     color = textColor
                 )
             }
@@ -1456,7 +1456,7 @@ private fun LibraryPage(
                     text = "Library management",
                     fontFamily = NothingFont,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp,
+                    fontSize = 18.sp,
                     color = textColor
                 )
             }
