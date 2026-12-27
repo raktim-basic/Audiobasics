@@ -1,5 +1,8 @@
 package com.rkd.audiobasics.cache
 
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.ensureActive
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -156,101 +159,136 @@ object CacheManager {
             }
         }
 
-    suspend fun cacheSong(context: Context, song: Song): CacheResult =
+    /** Running downloads by song ID, as title to percent (-1 until the size is known). */
+    val progress = kotlinx.coroutines.flow.MutableStateFlow<Map<String, Pair<String, Int>>>(emptyMap())
+
+    private const val CHUNK = 1024 * 1024L
+    private const val MAX_FAILURES = 5
+    private val locks = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.sync.Mutex>()
+
+    // A piece that stalls, or crawls below about 17 KB/s, is dropped and asked for again.
+    private val chunkClient by lazy {
+        downloadClient.newBuilder()
+            .readTimeout(20, TimeUnit.SECONDS)
+            .callTimeout(60, TimeUnit.SECONDS)
+            .build()
+    }
+
+    /**
+     * Downloads a song. [force] fetches a fresh copy even if one exists; the old file stays
+     * untouched until the new one is complete.
+     */
+    suspend fun cacheSong(context: Context, song: Song, force: Boolean = false): CacheResult =
         withContext(Dispatchers.IO) {
             if (!hasEnoughStorage(context)) return@withContext CacheResult.StorageLow
-
             val cacheFile = getCacheFile(context, song.id)
-            if (cacheFile.exists() && cacheFile.length() > 0) {
-                if (!isThumbCached(context, song.id) && song.thumbnail.isNotBlank()) {
-                    cacheThumbnail(context, song.id, song.thumbnail)
+            // A refresh has its own lock and temp file, so a hanging download can't block it.
+            val name = if (force) "${song.id}.refresh" else song.id
+            locks.getOrPut(name) { kotlinx.coroutines.sync.Mutex() }.withLock {
+                var error: String? = null
+                if (force || !cacheFile.exists() || cacheFile.length() == 0L) {
+                    val tempFile = File(getCacheDir(context), "$name.tmp")
+                    try {
+                        progress.update { it + (song.id to (song.title to -1)) }
+                        error = download(context, song, tempFile)
+                        if (error == null && !tempFile.renameTo(cacheFile)) error = "Failed to save file"
+                    } finally {
+                        tempFile.delete()
+                        progress.update { it - song.id }
+                    }
                 }
-                return@withContext CacheResult.Success
-            }
-
-            val tempFile = File(getCacheDir(context), "${song.id}.tmp")
-            var lastError = ""
-
-            repeat(3) { attempt ->
-                try {
-                    // getStreamUrl returns Pair(url, expiryMs) — we only need the URL for download
-                    val streamUrl = Innertube.getStreamUrl(context, song.id, forDownload = true)?.first
-                        ?: run {
-                            lastError = "Could not get stream URL"
-                            return@repeat
-                        }
-
-                    // Use IOS UA + open-ended Range for full file download
-                    // No chunk limit needed here — we want the whole file in one stream
-                    val request = Request.Builder()
-                        .url(streamUrl)
-                        .addHeader("User-Agent", Innertube.userAgentForStreamUrl(streamUrl) ?: IOS_USER_AGENT)
-                        .addHeader("Accept", "*/*")
-                        .addHeader("Accept-Encoding", "identity")
-                        .addHeader("Range", "bytes=0-")
-                        .build()
-
-                    val response = downloadClient.newCall(request).execute()
-                    if (!response.isSuccessful && response.code != 206) {
-                        lastError = "HTTP ${response.code}"
-                        return@repeat
+                val failed = error
+                if (failed == null) {
+                    if (!isThumbCached(context, song.id) && song.thumbnail.isNotBlank()) {
+                        cacheThumbnail(context, song.id, song.thumbnail)
                     }
-
-                    val body = response.body ?: run {
-                        lastError = "Empty response body"
-                        return@repeat
-                    }
-
-                    val buffer = ByteArray(64 * 1024)
-                    var bytesWritten = 0L
-
-                    body.byteStream().use { input ->
-                        FileOutputStream(tempFile).use { output ->
-                            var n: Int
-                            while (input.read(buffer).also { n = it } != -1) {
-                                output.write(buffer, 0, n)
-                                bytesWritten += n
-                            }
-                            output.flush()
-                        }
-                    }
-
-                    if (bytesWritten < 10_000) {
-                        tempFile.delete()
-                        lastError = "Downloaded file too small ($bytesWritten bytes)"
-                        return@repeat
-                    }
-
-                    if (tempFile.renameTo(cacheFile)) {
-                        if (song.thumbnail.isNotBlank()) cacheThumbnail(context, song.id, song.thumbnail)
-                        Log.d("CacheManager", "Cached ${song.title} — $bytesWritten bytes")
-                        return@withContext CacheResult.Success
-                    } else {
-                        tempFile.copyTo(cacheFile, overwrite = true)
-                        tempFile.delete()
-                        if (cacheFile.exists() && cacheFile.length() > 0) {
-                            if (song.thumbnail.isNotBlank()) cacheThumbnail(context, song.id, song.thumbnail)
-                            return@withContext CacheResult.Success
-                        }
-                        lastError = "Failed to save file"
-                    }
-                } catch (e: Exception) {
-                    lastError = e.message ?: "Unknown error"
-                    Log.w("CacheManager", "Attempt ${attempt + 1} failed for ${song.id}: $lastError")
-                    tempFile.delete()
-                    kotlinx.coroutines.delay(1000L * (attempt + 1))
+                    CacheResult.Success
+                } else {
+                    Log.e("CacheManager", "Download failed for ${song.title}: $failed")
+                    // Why the stream lookup itself failed (login required, client errors), if it did.
+                    val failure = Innertube.getLastFailure(song.id)
+                    val log = (failure?.log ?: "videoId=${song.id}") + "\nDownload: $failed"
+                    CacheResult.Failed(failed, loginRequired = failure?.loginRequired == true, log = log)
                 }
             }
-
-            tempFile.delete()
-            Log.e("CacheManager", "All attempts failed for ${song.title}: $lastError")
-            // Pull in why the stream lookup itself failed (login required, client errors) so the
-            // UI can explain it. Cleared at the start of every lookup, so it only exists if the
-            // last attempt's lookup failed.
-            val failure = Innertube.getLastFailure(song.id)
-            val log = (failure?.log ?: "videoId=${song.id}") + "\nDownload: $lastError"
-            CacheResult.Failed(lastError, loginRequired = failure?.loginRequired == true, log = log)
         }
+
+    /**
+     * Fetches the song in 1 MB pieces. Returns null only when every byte the server
+     * announced has arrived, otherwise the reason it gave up.
+     */
+    private suspend fun download(context: Context, song: Song, tempFile: File): String? {
+        var url: String? = null
+        var total = -1L
+        var done = 0L
+        var failures = 0
+        var lastError = "Unknown error"
+        tempFile.delete()
+
+        while (failures < MAX_FAILURES) {
+            kotlin.coroutines.coroutineContext.ensureActive()
+            try {
+                val streamUrl = url
+                    ?: Innertube.getStreamUrl(context, song.id, forDownload = true)?.first
+                    ?: throw java.io.IOException("Could not get stream URL")
+                url = streamUrl
+                val end = if (total > 0) minOf(done + CHUNK, total) - 1 else done + CHUNK - 1
+                val request = Request.Builder()
+                    .url(streamUrl)
+                    .addHeader("User-Agent", Innertube.userAgentForStreamUrl(streamUrl) ?: IOS_USER_AGENT)
+                    .addHeader("Accept", "*/*")
+                    .addHeader("Accept-Encoding", "identity")
+                    .addHeader("Range", "bytes=$done-$end")
+                    .build()
+
+                chunkClient.newCall(request).execute().use { response ->
+                    if (response.code != 200 && response.code != 206) {
+                        throw java.io.IOException("HTTP ${response.code}")
+                    }
+                    val body = response.body ?: throw java.io.IOException("Empty response body")
+                    // 206 is one piece; 200 means the server ignored the range and sent it all.
+                    val whole = response.code == 200
+                    val size = if (whole) body.contentLength()
+                    else response.header("Content-Range")?.substringAfterLast('/')?.toLongOrNull() ?: -1L
+                    if (size <= 0) throw java.io.IOException("Server didn't say how big the song is")
+                    if (total > 0 && size != total) {
+                        // The new link points at a different encoding: start over.
+                        total = -1L
+                        done = 0L
+                        throw java.io.IOException("Song size changed")
+                    }
+                    total = size
+                    if (whole) done = 0L
+                    java.io.RandomAccessFile(tempFile, "rw").use { out ->
+                        out.setLength(done)
+                        out.seek(done)
+                        val buffer = ByteArray(64 * 1024)
+                        body.byteStream().use { input ->
+                            while (true) {
+                                val n = input.read(buffer)
+                                if (n == -1) break
+                                out.write(buffer, 0, n)
+                                // Kept even if the piece breaks off: the retry resumes here.
+                                done += n
+                            }
+                        }
+                    }
+                }
+                failures = 0
+                progress.update { it + (song.id to (song.title to (done * 100 / total).toInt())) }
+                if (done == total) return if (total < 10_000) "Downloaded file too small" else null
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                failures++
+                lastError = e.message ?: "Unknown error"
+                Log.w("CacheManager", "Piece failed for ${song.id} at $done: $lastError")
+                url = null // links expire or get refused; fetch a new one
+                kotlinx.coroutines.delay(1000L * failures)
+            }
+        }
+        return lastError
+    }
 
     /**
      * Every song ID that has anything on disk: audio, thumbnail, lyrics or a half-finished
@@ -260,7 +298,7 @@ object CacheManager {
         val ids = HashSet<String>()
         for (dir in listOf(getCacheDir(context), getThumbDir(context), getLyricsDir(context))) {
             dir.listFiles()?.forEach { f ->
-                if (f.isFile) ids += f.name.substringBeforeLast('.')
+                if (f.isFile) ids += f.name.substringBefore('.') // video IDs have no dots
             }
         }
         return ids
@@ -284,6 +322,7 @@ object CacheManager {
         getThumbFile(context, songId).let { if (it.exists()) it.delete() }
         getLyricsFile(context, songId).let { if (it.exists()) it.delete() }
         File(getCacheDir(context), "$songId.tmp").let { if (it.exists()) it.delete() }
+        File(getCacheDir(context), "$songId.refresh.tmp").delete()
     }
 }
 
