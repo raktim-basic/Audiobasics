@@ -51,7 +51,7 @@ import com.rkd.audiobasics.ui.theme.BodyFont
 import com.rkd.audiobasics.utils.HapticUtils
 import com.rkd.audiobasics.ui.theme.AppShapes
 
-const val APP_CURRENT_VERSION = "3.2.8"
+const val APP_CURRENT_VERSION = "3.2.9"
 const val APP_UPDATE_APK_NAME = "Audiobasics.apk"
 const val APP_GITHUB_RELEASES_API =
     "https://api.github.com/repos/raktim-basic/Audiobasics/releases?per_page=5"
@@ -332,7 +332,7 @@ fun UpdaterScreen(
                     text = "v" + if (updateAvailable) latestVersion else APP_CURRENT_VERSION,
                     fontFamily = NothingFont,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 48.sp,
+                    fontSize = 40.sp,
                     color = Color.White
                 )
 
@@ -340,7 +340,7 @@ fun UpdaterScreen(
                     Text(
                         text = "Updating from v$APP_CURRENT_VERSION",
                         fontFamily = NothingFont,
-                        fontSize = 11.sp,
+                        fontSize = 14.sp,
                         color = Color.White,
                         modifier = Modifier
                             .align(Alignment.BottomStart)
@@ -432,7 +432,7 @@ fun UpdaterScreen(
                 fontSize = 15.sp
             )
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(20.dp))
 
             Text(
                 text = buildAnnotatedString {
